@@ -43,6 +43,7 @@
       <Shortcut Id="DocsShortcut" Name="Documentacion"
                 Description="Documentacion del proyecto Dell DJ Gen 2"
                 Target="[INSTALLFOLDER]docs" />
+      <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\DellDjFirmwareInstaller" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
