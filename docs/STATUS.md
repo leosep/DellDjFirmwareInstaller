@@ -35,6 +35,8 @@ Work date: 2026-12-19. Application version: **1.1.0**.
 5. **No automatic flashing on startup.** The flash is only triggered by the explicit button confirmation or `--flash --confirm-erase`.
 6. The legacy x86 driver `ctpdusb2.sys` remains bundled for the official `PDJ_A02.exe` on 32-bit Windows / 32-bit VM as an alternative path. Windows x64 cannot load it.
 7. The packed `PACK` block has not been decrypted; the flash writes the official CIFF payload as a whole, so decrypting it is not required.
+8. **Entering recovery mode:** `PID_4126` requires **Rescue mode** (`Play` + `reset`) -> **Reload Firmware** -> **Yes**, then connect USB (turn the player on if needed). The Rescue menu alone, or connecting USB before `Reload Firmware`, enumerates as MTP (`PID_412F`) and the app correctly refuses to flash.
+9. **Disk replacement / CF mods:** validated only on the original 20 GB HDD. A CF adapter + Seagate ST1 5 GB Microdrive (tested 2026-12-20) left the player in MTP with a 20 MiB `Storage Media` (`20,971,520 B`); `Format All` reported success (`4749 MB` free) but MTP stayed at 20 MiB after a power cycle, and `Reload Firmware` never produced `PID_4126`. Restoring the original HDD returned ~19.98 GB. The firmware lives in flash; the disk only stores system resources and the media partition.
 
 ## 4. Key files
 

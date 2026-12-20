@@ -9,7 +9,7 @@ The reference Dell DJ 20 GB Gen 2 was flashed on 2026-12-19 from recovery mode (
 1. **Back up** your music if the player is still accessible. Firmware v2.20.07 **erases the content**.
 2. **Charged battery** and stable USB power; use a direct USB port, not an underpowered hub.
 3. Close Explorer, Windows Media Player, Musicmatch, and any other app that could open the player.
-4. Install the x64 WinUSB recovery driver with the player in recovery mode (`Install WinUSB driver (x64)` or `install-winusb.ps1` elevated). The app's payload gate must show **OK** (`0x20543E`, SHA-256 `2e7c715d...78de61d`).
+4. Put the player in recovery mode (`PID_4126`) with **Rescue mode -> Reload Firmware -> Yes**, then connect USB (see `README.md`; the Rescue menu alone or USB connected early enumerates as MTP `PID_412F`). Install the x64 WinUSB recovery driver with the player in recovery mode (`Install WinUSB driver (x64)` or `install-winusb.ps1` elevated). The app's payload gate must show **OK** (`0x20543E`, SHA-256 `2e7c715d...78de61d`).
 5. Do **not** disconnect the cable, do not unplug the player, do not let the PC sleep, and do not cancel during the write. There is no cancellation.
 6. Do not use the official `PDJ_A02.exe` updater on Windows x64 expecting it to work - its x86 recovery driver cannot load.
 
@@ -32,6 +32,7 @@ The reference Dell DJ 20 GB Gen 2 was flashed on 2026-12-19 from recovery mode (
 - **WinUSB driver:** click **Remove WinUSB driver** in the app (runs `driver\winusb-x64\remove-winusb.ps1` elevated) or run the script elevated. It removes `delldj_recovery_winusb.inf` and the bundled test certificates. It does not touch the player's firmware.
 - **MSI:** uninstall "Dell DJ Gen 2 Firmware Installer" from Apps & features.
 - **Firmware:** there is no downgrade provided by this project; only the validated official v2.20.07 payload is accepted. Do not flash a different image.
+- **Disk mods:** the validated configuration is the original 20 GB 1.8" HDD. A CF adapter + Seagate ST1 5 GB Microdrive was tested on 2026-12-20 and is not supported: the player stayed in MTP with a 20 MiB storage and never produced `PID_4126`, so it could not be flashed. The firmware lives in flash; the disk only stores system resources and the media partition, so restoring the original HDD needs no reflash.
 - **Not touched:** `driver\ctpdusb2-x86\` and `firmware\official\` remain the preserved official recovery materials.
 
 ## If the player ends up in an unusual state

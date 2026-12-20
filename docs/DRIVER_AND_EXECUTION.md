@@ -24,9 +24,21 @@ On this Windows x64 machine the recovery driver installed by the official packag
 - `install-winusb.ps1` - elevated: imports the certificates into `LocalMachine\Root` and `LocalMachine\TrustedPublisher`, then `pnputil /add-driver delldj_recovery_winusb.inf /install`. It does not write firmware.
 - `remove-winusb.ps1` - elevated rollback: removes the driver package and certificates.
 
+### Entering recovery mode (Rescue mode)
+
+`USB\VID_041E&PID_4126` is not exposed by the Rescue menu itself, and it is not exposed while the USB cable is connected (the player boots normal firmware and enumerates as MTP `PID_412F`). To reach `PID_4126`:
+
+1. Unplug USB and turn the player off (hold **Power** ~2 s).
+2. Enter **Rescue mode**: hold **Play** while pressing **reset** (paperclip) at the same time, and keep holding **Play** until the player turns on.
+3. Select **Reload Firmware** -> **Yes**. This clears the firmware and leaves the player waiting for the updater.
+4. Connect the USB cable (direct port, no hub); turn the player on if it does not turn on by itself.
+5. Windows should now enumerate `USB\VID_041E&PID_4126` (Code 28 before the WinUSB driver is installed).
+
+`Reload Firmware` clears the firmware: use it only when you are about to flash. To only reformat the disk, use **Format All** -> **Yes** and **Reboot** instead.
+
 ### Flashing steps
 
-1. Connect the player in **recovery mode** (`USB\VID_041E&PID_4126`, Code 28).
+1. Put the player in **recovery mode** (`USB\VID_041E&PID_4126`, Code 28) as described above.
 2. In the app click **Install WinUSB driver (x64)** (UAC) - or run `install-winusb.ps1` elevated. The device should bind `winusb.sys` and expose the interface GUID.
 3. Optionally click **Probe WinUSB (read-only)** or run `--probe`. This opens a session, sends the version query, and closes the session. It sends no firmware.
 4. Click **Flash official firmware (ERASES PLAYER)** and confirm (CLI: `--flash --confirm-erase`). Requirements:
@@ -88,3 +100,4 @@ The GUI exposes the same operations via buttons with explicit confirmation dialo
 - **Forcing `ctpdusbx.sys` for `PID_4126`:** its INF does not cover it and it is a normal-mode driver.
 - **Running `PDJ_A02.exe` alone on x64 without a VM:** it starts but cannot communicate with the player without the x86 driver.
 - **Using `testsigning` / a custom kernel driver:** not needed; the WinUSB package uses the inbox Microsoft `winusb.sys` with a signed catalog.
+- **CF adapter + Seagate ST1 5 GB Microdrive disk mod (tested 2026-12-20):** the player stayed in MTP (`PID_412F`) exposing only 20 MiB (`20,971,520 B`) even after `Rescue mode -> Format All` reported success (`4749 MB` free), and `Reload Firmware` never produced `PID_4126`, so the WinUSB flash could not start. The firmware lives in flash and the disk only holds system resources and media; the original 20 GB HDD works. See `TESTS.md` section 8.

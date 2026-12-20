@@ -113,3 +113,23 @@ The WPF UI exposes:
 - `Probe WinUSB (read-only)` positive path (requires recovery mode `PID_4126` with WinUSB bound; the player is currently in MTP mode).
 - The 32-bit Windows VM path with the official updater and `ctpdusb2.inf`.
 - Decryption of the `PACK` block (not required for the validated flash flow).
+
+## 8. Disk replacement / CF mod diagnostic (2026-12-20)
+
+Diagnostic performed on the reference Dell DJ Gen 2 (serial `0101255148039095A614243448039095`, firmware `2.20.07_0.00.11`) while testing a **CF adapter + Seagate ST1 5 GB Microdrive** (CompactFlash Type II, real 5 GB) in place of the original 20 GB HDD. Read-only from the app's point of view; no firmware was written.
+
+| Step | Result |
+|---|---|
+| Original 20 GB HDD, MTP `PID_412F` | `--verify-mtp` OK; `Storage Media` capacity `19,982,475,264 B` |
+| CF adapter + ST1 5 GB, MTP `PID_412F` | `--verify-mtp` OK for firmware, but `Storage Media` capacity `20,971,520 B` (20 MiB), free `20,971,520 B`; Windows Explorer showed a single empty `Storage Media` |
+| `Rescue mode -> Format All -> Yes` | Player reported success and `4749 MB` free |
+| Power cycle + reconnect | MTP still reported `20,971,520 B` |
+| `Rescue mode -> Reload Firmware -> Yes` (cable disconnected first, then connected; also tried powering on after connecting) | Windows never enumerated `PID_4126`; `--detect` kept showing `PID_412F` (MTP). Flash could not be started because there was no recovery device |
+| Original 20 GB HDD restored | `--verify-mtp` OK, firmware `2.20.07_0.00.11`; storage query warned `resource is in use` (`0x800700AA`) while music was being copied, which is expected while the player is busy |
+
+Conclusions:
+
+- The app behaved correctly throughout: it reported MTP when the player was in MTP and refused to flash without `PID_4126`.
+- The CF/Microdrive mod is not supported: the player did not mount the Microdrive's media partition over MTP (20 MiB instead of ~5 GB) and did not enter the updater mode after `Reload Firmware`, so the WinUSB flash path could not be used.
+- The firmware lives in the player's flash; the disk stores system resources and the media partition. Restoring the original HDD needed no reflash.
+- Recovery-mode entry (`Rescue mode -> Reload Firmware -> Yes`, then connect USB) is now documented in `README.md`, `docs/STATUS.md` and `docs/DRIVER_AND_EXECUTION.md`.

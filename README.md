@@ -33,13 +33,33 @@ dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe
 
 ### Flashing the player from the UI (Windows x64)
 
-1. Connect the player in **recovery mode** (`PID_4126`, no driver / Code 28).
-2. Click **Install WinUSB driver (x64)** and accept UAC. This trusts the bundled test certificate and adds `delldj_recovery_winusb.inf` with `pnputil`. It does not write firmware.
-3. Optionally click **Probe WinUSB (read-only)** to confirm the recovery interface answers.
-4. Click **Flash official firmware (ERASES PLAYER)** and confirm. **Do not unplug or cancel during the write.**
-5. When it finishes, **physically unplug and replug the USB cable** (direct port, no hub). Windows should enumerate the player in MTP mode (`PID_412F`).
-6. Click **Verify device via MTP**. A successful flash reports firmware `2.20.07_0.00.11`.
-7. To undo the WinUSB driver setup, click **Remove WinUSB driver**.
+#### 1. Put the player in recovery mode (`PID_4126`) with Rescue mode
+
+`USB\VID_041E&PID_4126` does **not** appear just by opening the Rescue menu, and it does **not** appear while the USB cable is connected: with the cable connected the player boots its normal firmware in MTP mode (`PID_412F`), and the app correctly refuses to flash. Use this sequence (Dell DJ User's Guide, Rescue mode):
+
+1. Unplug the USB cable and turn the player off (hold **Power** for ~2 s).
+2. Enter **Rescue mode**: hold **Play** while pressing the **reset** button (paperclip) at the same time, and keep holding **Play** until the player turns on.
+3. Select **Reload Firmware** -> **Yes** (confirm). This clears the firmware and leaves the player waiting for the updater.
+4. **Now** connect the USB cable (direct port, no hub). If the player does not turn on by itself, turn it on (hold **Power** for ~2 s).
+5. Windows should enumerate `USB\VID_041E&PID_4126` (Code 28 until the WinUSB driver is installed). Confirm with **Refresh detection** or `--detect`.
+
+> **Warning:** `Reload Firmware` clears the firmware. Only choose it when you are ready to flash. If you only need to reformat the disk, use **Format All** -> **Yes** and then **Reboot**; do not choose `Reload Firmware`. Rescue mode also offers **Clean Up** (no data loss) and **Reboot**.
+
+#### 2. Install the driver and flash
+
+1. With the player in recovery mode (`PID_4126`, no driver / Code 28), click **Install WinUSB driver (x64)** and accept UAC. This trusts the bundled test certificate and adds `delldj_recovery_winusb.inf` with `pnputil`. It does not write firmware.
+2. Optionally click **Probe WinUSB (read-only)** to confirm the recovery interface answers.
+3. Click **Flash official firmware (ERASES PLAYER)** and confirm. **Do not unplug or cancel during the write.**
+4. When it finishes, **physically unplug and replug the USB cable** (direct port, no hub). Windows should enumerate the player in MTP mode (`PID_412F`).
+5. Click **Verify device via MTP**. A successful flash reports firmware `2.20.07_0.00.11`.
+6. To undo the WinUSB driver setup, click **Remove WinUSB driver**.
+
+### Disk replacement and CF/Microdrive mods
+
+- The player's firmware is stored in its **flash** (`FBOOT`, `FRESC` and the main firmware). The internal disk only stores the player's system resources and the media partition. If the player already reports firmware `2.20.07_0.00.11` over MTP, replacing the disk does **not** require reflashing.
+- The validated configuration is the **original 20 GB 1.8" HDD**.
+- **CF adapter + Seagate ST1 5 GB Microdrive (tested 2026-12-20): not supported.** With this mod the player booted MTP (`PID_412F`) but exposed only 20 MiB (`20,971,520 B`) as `Storage Media`; `Rescue mode -> Format All` reported success and `4749 MB` free, yet MTP still reported 20 MiB after a power cycle; `Rescue mode -> Reload Firmware` never produced `PID_4126` (Windows kept seeing `PID_412F`), so the WinUSB flash could not start. Restoring the original HDD returned the player to ~19.98 GB and `Verify device via MTP` passed.
+- If you try a disk mod, do it at your own risk. The app only supports the validated recovery path; it will correctly refuse to flash while the player enumerates as MTP.
 
 ## Headless CLI
 
