@@ -73,8 +73,17 @@ dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe --inspect firmware\offi
 
 La salida de `--inspect` y `--detect` se guarda en el archivo indicado con `--out`.
 
+## 3b. Instalador MSI, icono y prueba de despliegue
+
+- `tools\make-icon.ps1` genero `assets\app.ico` (7 tamanos: 16, 24, 32, 48, 64, 128, 256 px; 26.819 B) y `assets\app-256.png`. El `.csproj` usa `ApplicationIcon` y la ventana `Icon="Assets/app.ico"`; el `.exe` publicado expone el icono (comprobado con `Icon.ExtractAssociatedIcon`).
+- `scripts\build-msi.ps1` genero `dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi` (57,22 MB, SHA-256 `7d79a60ae7ec9926854db2153c4b4398eda26d6fdda3a830139aba7ae9a298ff`).
+- `wix msi validate` sobre el MSI: **sin errores ni avisos (codigo 0)**.
+- Extraccion administrativa (`msiexec /a ... TARGETDIR=... /qn`): **codigo 0**; contiene `DellDjFirmwareInstaller.exe` (62.880.909 B, autocontenido), `README.md`, `ROLLBACK.txt`, los 6 documentos de `docs\`, los 4 archivos de `driver\ctpdusb2-x86\` y los 3 de `firmware\official\` (16 archivos; el MSI tambien se copia a si mismo en la extraccion administrativa).
+- Autoprueba con el `.exe` extraido del MSI y directorio de trabajo en la carpeta instalada: **codigo 0**, validacion estructural OK y coincidencia SHA-256 del CIFF extraido.
+
 ## 4. Pruebas que NO se han hecho
 
+- No se ha instalado el MSI de forma interactiva (requiere UAC), solo extraccion administrativa; no se han probado los accesos directos en menu Inicio/Escritorio.
 - No se ha abierto el dispositivo para escritura ni se ha enviado firmware.
 - No se ha ejecutado el actualizador oficial contra el reproductor.
 - No se ha probado el driver en una VM de 32 bits ni en hardware (pendiente del usuario).
