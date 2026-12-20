@@ -1,0 +1,21 @@
+# Salidas de compilacion / publicacion
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# Informes generados por autopruebas
+selftest-report.txt
+inspeccion.txt
+dispositivos.txt
+firmware/extracted/
+*.log
+*.tmp
+
+# Material de trabajo previo del analisis (no forma parte del producto)
+driver-src/
+
+# Intermedios del instalador MSI
+installer/stage/
+installer/generated/

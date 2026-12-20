@@ -1,0 +1,68 @@
+;-------------------------------------------------------------------------
+; ctpdusb.uns
+; Copyright (c) 2003 - 2004 Creative Technology Ltd. All rights reserved.
+;-------------------------------------------------------------------------
+
+[Version]
+Signature = $Chicago$
+
+[Main.Uninstall.Devices]
+USB\VID_041E&PID_4111
+USB\VID_041E&PID_4126
+USB\VID_041E&PID_4127
+
+[Main.Uninstall.Opt]
+Common_Uninstall_Section=Jukebox.Uninstall
+Device_Desc_For_Messages="Dell Digital Jukebox"
+
+[DestinationDirs]
+DefaultDestDir = 11
+Jukebox.CopyDriver = 10, system32\drivers
+Jukebox.CopyWinFiles = 10
+Jukebox.CopySysFiles = 11
+Jukebox.CopyInstFiles = 11
+
+[Jukebox.CopyDriver]
+ctpdusb2.sys
+
+[Jukebox.CopySysFiles]
+ctjb3sp.dll
+delljbsp.crl
+PdeSrv2p.dll
+PdeSrv2.exe
+PdeMan2.dll
+PdeWma2.dll
+PdeHlp2.dll
+PdRgSrv2.dll
+ctpde2.dll
+
+[Jukebox.CopyInstFiles]
+Jb3Inst.dll
+Jb3Inst.crl
+
+[Jukebox.Uninstall]
+DelFiles = Jukebox.CopyDriver, Jukebox.CopySysFiles, Jukebox.CopyInstFiles
+DelReg = Jukebox.DelReg
+ctDelDevices=JukeboxList
+
+[Jukebox.Uninstall.NT]
+DelFiles = Jukebox.CopyDriver, Jukebox.CopySysFiles, Jukebox.CopyInstFiles
+DelReg = Jukebox.DelReg
+DelService = Jukebox, %SERVICE_STOP_SERVICE%,,
+ctDelDevices=JukeboxList
+
+[Jukebox.DelReg]
+HKLM,%JukeboxUninstallPath%
+HKLM,%JukeboxPackageUninstallPath%
+HKLM,"Software\Creative Tech\JBSeries2Drv"
+HKLM,%JukeboxUninstallRegDrvInfo%
+
+[JukeboxList]
+USB\VID_041E&PID_4111
+USB\VID_041E&PID_4126
+USB\VID_041E&PID_4127
+
+[Strings]
+JukeboxUninstallPath = "SOFTWARE\Creative Tech\Driver Uninstaller\Jukebox_Series2_USB"
+JukeboxPackageUninstallPath = "Software\Creative Tech\JBSeries2Drv"
+JukeboxUninstallRegDrvInfo = "Software\Creative Tech\Software Installed\Jukebox Series2 Drivers"

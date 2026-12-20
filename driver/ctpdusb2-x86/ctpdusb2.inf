@@ -1,0 +1,310 @@
+;-------------------------------------------------------------------------
+; ctpdusb2.inf
+; Installation file for Dell Digital Jukebox device
+; Copyright (c) 2003 - 2004 Creative Technology Ltd. All rights reserved.
+;-------------------------------------------------------------------------
+
+[Version]
+Signature=$Chicago$
+Class=USB
+ClassGUID={36fc9e60-c465-11cf-8056-444553540000}
+Provider=%Mfg%
+CatalogFile=ctpdusb2.cat
+DriverVer=09/29/2004, 1.02.03.00
+
+[ControlFlags] 
+ExcludeFromSelect = *
+
+[SourceDisksNames]
+1 = %DiskId1%,,
+
+[SourceDisksFiles]
+ctpdusb2.sys = 1
+ctjb3sp.dll = 1
+delljbsp.crl = 1
+ctpdusb2.uns = 1
+PdeSrv2p.dll = 1
+PdeSrv2.exe = 1
+PdeMan2.dll = 1
+PdeWma2.dll = 1
+PdeHlp2.dll = 1
+ctpde2.dll = 1
+PdRgSrv2.dll = 1
+Jb3Inst.dll= 1
+Jb3Inst.crl= 1
+
+[Manufacturer]
+%Mfg%=Creative
+
+[DestinationDirs]
+DefaultDestDir = 11
+Jukebox.CopyDriver = 10, system32\drivers
+Jukebox.CopyWinFiles = 10
+Jukebox.CopySysFiles = 11
+Jukebox.CopyInstFiles = 11
+
+[Creative]
+%USB\VID_041e&PID_4111.DeviceDesc% = DellDigital, USB\VID_041e&PID_4111
+%USB\VID_041e&PID_4126.DeviceDesc% = DellDigital, USB\VID_041e&PID_4126
+%USB\VID_041e&PID_4127.DeviceDesc% = DellDigital, USB\VID_041e&PID_4127
+
+[DellDigital]
+DriverVer=09/29/2004, 1.02.03.00
+DelReg = Jukebox.UnRegSvr
+AddReg = DellDigital.AddReg, JukeboxService.AddReg, Jukebox.RegSvr, Jukebox.DrvRegInfo, DellDigital.Setup.AddReg.W98
+CopyFiles = Jukebox.CopyDriver, Jukebox.CopyWinFiles, Jukebox.CopySysFiles, Jukebox.CopyInstFiles
+
+[DellDigital.HW]
+AddReg=DriverHwPropReg
+
+[JukeboxService.AddReg]
+HKR,,DevLoader,,*ntkern
+HKR,,NTMPDriver,,ctpdusb2.sys
+
+[DellDigital.NT]
+DelReg = Jukebox.UnRegSvr
+AddReg = DellDigital.NT.AddReg, Jukebox.RegSvr, Jukebox.DrvRegInfo
+CopyFiles = Jukebox.CopyDriver, Jukebox.CopyWinFiles, Jukebox.CopySysFiles, Jukebox.CopyInstFiles
+
+[DellDigital.Setup.AddReg.W98]
+HKLM,%MSRunOnce%,%szDeviceSetup%,,"RunDLL32.exe %szInsPlugIn%,RunDLL32EP 513"
+
+[DellDigital.NT.HW]
+AddReg = DriverHwPropReg
+
+[DriverHwPropReg]
+HKR,,WMDMSPCLSID,,"{288DBC21-CE4D-11d7-AD64-0001027D70C2}"
+HKR,,OptimalTransferSize,0x10001,0x40000
+HKR,,UseMetadataViews,0x10001,0x1
+HKR,,ShowInShell,0x10001,0x1
+
+[DellDigital.NT.Services]
+AddService = Jukebox, 0x00000002, Jukebox_ServiceInstall
+
+[Jukebox_ServiceInstall]
+ServiceType    = 1	; SERVICE_KERNEL_DRIVER
+StartType      = 3 	; SERVICE_DEMAND_START
+ErrorControl   = 1 	; SERVICE_ERROR_NORMAL
+ServiceBinary  = %12%\ctpdusb2.sys
+
+[Jukebox.UnRegSvr]
+;PdeSrv2p.dll
+HKCR,CLSID\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}
+HKCR,Interface\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}
+
+;PdeHlp2.dll
+HKCR,CLSID\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}
+HKCR,Interface\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}
+
+;PdRgSrv2.dll
+HKCR,CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}
+
+;ctjb3sp.dll
+HKCR,CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\Programmable
+HKCR,CLSID\{5DE2EA47-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}
+HKCR,CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}
+
+[Jukebox.RegSvr]
+;PdeSrv2p.dll
+HKCR,"CLSID\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}",,,"PSFactoryBuffer"
+HKCR,"CLSID\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}\InProcServer32",,,"%11%\PDESRV2P.DLL"
+HKCR,"CLSID\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}\InProcServer32",ThreadingModel,,"Both"
+HKCR,"Interface\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}",,,"IPdeClient2"
+HKCR,"Interface\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}\NumMethods",,,"77"
+HKCR,"Interface\{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}\ProxyStubClsid32",,,"{19EBE968-E1FA-4A2C-A3BC-8FA20E627018}"
+
+;PdeHlp2.dll
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}",,,"PdeWmdmProgress2 Class"
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}\ProgID",,,"PdePgHlp.PdeWmdmProgress2.1"
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}\VersionIndependentProgID",,,"PdePgHlp.PdeWmdmProgress2"
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}\InprocServer32",,,"%11%\PdeHlp2.dll"
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}\InprocServer32",ThreadingModel,,"Apartment"
+HKCR,"CLSID\{0F27C90A-876E-4C49-867B-AD55030F1722}\TypeLib",,,"{732C6D41-A4DE-4FAE-957A-5769722BA856}"
+HKCR,"PdePgHlp.PdeWmdmProgress2.1",,,"PdeWmdmProgress2 Class"
+HKCR,"PdePgHlp.PdeWmdmProgress2.1\CLSID",,,"{0F27C90A-876E-4C49-867B-AD55030F1722}"
+HKCR,"PdePgHlp.PdeWmdmProgress2",,,"PdeWmdmProgress2 Class"
+HKCR,"PdePgHlp.PdeWmdmProgress2\CLSID",,,"{0F27C90A-876E-4C49-867B-AD55030F1722}"
+HKCR,"PdePgHlp.PdeWmdmProgress2\CurVer",,,"PdePgHlp.PdeWmdmProgress2.1"
+
+;PdRgSrv2.dll
+HKCR,"AppID\{BD30CBB5-5EA9-4E26-96C2-2E75C58DDBD5}",,,"PdeSrv2"
+HKCR,"AppID\PdeSrv2.EXE",AppID,,"{BD30CBB5-5EA9-4E26-96C2-2E75C58DDBD5}"
+HKCR,"PdeSrv2.PdeClient2.1",,,"PdeClient2 Class"
+HKCR,"PdeSrv2.PdeClient2.1\CLSID",,,"{2E65E760-B7E6-4CFB-A105-1E8891A00F83}"
+HKCR,"PdeSrv2.PdeClient2",,,"PdeClient2 Class"
+HKCR,"PdeSrv2.PdeClient2\CLSID",,,"{2E65E760-B7E6-4CFB-A105-1E8891A00F83}"
+HKCR,"PdeSrv2.PdeClient2\CurVer",,,"PdeSrv2.PdeClient2.1"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}",,,"PdeClient2 Class"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}\ProgID",,,"PdeSrv2.PdeClient2.1"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}\VersionIndependentProgID",,,"PdeSrv2.PdeClient2"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}\LocalServer32",,,"%11%\PdeSrv2.exe"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}\TypeLib",,,"{2C71E172-DE07-4531-B431-6071FB3632E3}"
+HKCR,"CLSID\{2E65E760-B7E6-4CFB-A105-1E8891A00F83}",AppID,,"{BD30CBB5-5EA9-4E26-96C2-2E75C58DDBD5}"
+
+;ctjb3sp.dll
+HKLM,"Software\Microsoft\Windows Media Device Manager\Plugins\SP\ctjb3sp",ProgID,,"ctjb3sp.ServiceProvider"
+HKLM,"Software\Microsoft\Windows Media Device Manager\Plugins\SP\ctjb3sp",PnPAware,0x10001,1
+HKCR,"ctjb3sp.ServiceProvider.1",,,"ServiceProvider Class"
+HKCR,"ctjb3sp.ServiceProvider",,,"ServiceProvider Class"
+HKCR,"ctjb3sp.ServiceProvider.1\CLSID",,,"{288DBC21-CE4D-11d7-AD64-0001027D70C2}"
+HKCR,"ctjb3sp.ServiceProvider\CurVer",,,"ctjb3sp.ServiceProvider.1"
+HKCR,"ctjb3sp.ServiceProvider\CLSID",,,"{288DBC21-CE4D-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}",,,"ServiceProvider Class"
+HKCR,"CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}\ProgID",,,"ctjb3sp.ServiceProvider.1"
+HKCR,"CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"ctjb3sp.ServiceProvider"
+HKCR,"CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{288DBC21-CE4D-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.Storage.1",,,"Storage Class"
+HKCR,"Lhsp.Storage.1\CLSID",,,"{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.Storage",,,"Storage Class"
+HKCR,"Lhsp.Storage\CLSID",,,"{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}",,,"Storage Class"
+HKCR,"CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.Storage.1"
+HKCR,"CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.Storage"
+HKCR,"CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA44-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.CPropPage.1",,,"CPropPage Class"
+HKCR,"Lhsp.CPropPage.1\CLSID",,,"{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.CPropPage",,,"CPropPage Class"
+HKCR,"Lhsp.CPropPage\CLSID",,,"{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.CPropPage\CurVer",,,"Lhsp.CPropPage.1"
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}",,,"CPropPage Class"
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.CPropPage.1"
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.CPropPage"
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\Programmable",,,
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA46-D4AA-11d7-AD64-0001027D70C2}\TypeLib",,,"{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}"
+HKCR,"Lhsp.CPropPage.1",,,"CPropPage Class"
+HKCR,"Lhsp.CPropPage.1\CLSID",,,"{5DE2EA47-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.CPropPage",,,"CPropPage Class"
+HKCR,"Lhsp.CPropPage\CLSID",,,"{5DE2EA47-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.CPropPage\CurVer",,,"Lhsp.CPropPage.1"
+HKCR,"CLSID\{5DE2EA47-D4AA-11d7-AD64-0001027D70C2}",,,"CPropPage Class"
+HKCR,"CLSID\{5DE2EA47-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+			
+HKCR,"Lhsp.PropPage.1",,,"PropPage Class"
+HKCR,"Lhsp.PropPage.1\CLSID",,,"{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.PropPage",,,"PropPage Class"
+HKCR,"Lhsp.PropPage\CLSID",,,"{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.PropPage\CurVer",,,"Lhsp.PropPage.1"
+HKCR,"CLSID\{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}",,,"PropPage Class"
+HKCR,"CLSID\{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA48-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.Device.1",,,"Device Class"
+HKCR,"Lhsp.Device.1\CLSID",,,"{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.Device",,,"Device Class"
+HKCR,"Lhsp.Device\CLSID",,,"{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}",,,"Device Class"
+HKCR,"CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.Device.1"
+HKCR,"CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.Device"
+HKCR,"CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA42-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.EnumDevice.1",,,"EnumDevice Class"
+HKCR,"Lhsp.EnumDevice.1\CLSID",,,"{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.EnumDevice",,,"EnumDevice Class"
+HKCR,"Lhsp.EnumDevice\CLSID",,,"{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}",,,"EnumDevice Class"
+HKCR,"CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.EnumDevice.1"
+HKCR,"CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.EnumDevice"
+HKCR,"CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA41-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.StorageEnumerator.1",,,"StorageEnumerator Class"
+HKCR,"Lhsp.StorageEnumerator.1\CLSID",,,"{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.StorageEnumerator",,,"StorageEnumerator Class"
+HKCR,"Lhsp.StorageEnumerator\CLSID",,,"{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}",,,"StorageEnumerator Class"
+HKCR,"CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.StorageEnumerator.1"
+HKCR,"CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.StorageEnumerator"
+HKCR,"CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA43-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+			
+HKCR,"Lhsp.StorageGlobals.1",,,"StorageGlobals Class"
+HKCR,"Lhsp.StorageGlobals.1\CLSID",,,"{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"Lhsp.StorageGlobals",,,"StorageGlobals Class"
+HKCR,"Lhsp.StorageGlobals\CLSID",,,"{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}"
+HKCR,"CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}",,,"StorageGlobals Class"
+HKCR,"CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}\ProgID",,,"Lhsp.StorageGlobals.1"
+HKCR,"CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}\VersionIndependentProgID",,,"Lhsp.StorageGlobals"
+HKCR,"CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",,,"%11%\ctjb3sp.dll"
+HKCR,"CLSID\{5DE2EA45-D4AA-11d7-AD64-0001027D70C2}\InprocServer32",ThreadingModel,,"Apartment"
+
+;Additional
+HKCR,"Interface\{5CDF5993-8809-4B9F-8E1A-319848325ECC}",,,"IPdeWmdmProgress"
+HKCR,"Interface\{5CDF5993-8809-4B9F-8E1A-319848325ECC}\ProxyStubClsid",,,"{00020424-0000-0000-C000-000000000046}"
+HKCR,"Interface\{5CDF5993-8809-4B9F-8E1A-319848325ECC}\ProxyStubClsid32",,,"{00020424-0000-0000-C000-000000000046}"
+HKCR,"Interface\{5CDF5993-8809-4B9F-8E1A-319848325ECC}\TypeLib",,,"{732C6D41-A4DE-4FAE-957A-5769722BA856}"
+HKCR,"Interface\{5CDF5993-8809-4B9F-8E1A-319848325ECC}\TypeLib",Version,,"1.0"
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}",,,
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}\1.0",,,"ctjb3sp 1.0 Type Library"
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}\1.0\0",,,
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}\1.0\0\win32",,,"%11%\ctjb3sp.dll"
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}\1.0\FLAGS",,,"0"
+HKCR,"TypeLib\{6B65F025-E3A0-46D1-B4CA-EFC84BF088E9}\1.0\HELPDIR",,,"%11%\"
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}",,,
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}\1.0",,,"PdePgHlp 1.0 Type Library"
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}\1.0\0",,,
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}\1.0\0\win32",,,"%11%\PdeHlp2.dll"
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}\1.0\FLAGS",,,"0"
+HKCR,"TypeLib\{732C6D41-A4DE-4FAE-957A-5769722BA856}\1.0\HELPDIR",,,"%11%\"
+
+[Jukebox.CopyDriver]
+ctpdusb2.sys
+
+[Jukebox.CopyWinFiles]
+ctpdusb2.uns
+
+[Jukebox.CopySysFiles]
+ctjb3sp.dll
+delljbsp.crl
+PdeSrv2p.dll
+PdeSrv2.exe
+PdeMan2.dll
+PdeWma2.dll
+PdeHlp2.dll
+PdRgSrv2.dll
+ctpde2.dll
+
+[Jukebox.CopyInstFiles]
+Jb3Inst.dll
+Jb3Inst.crl
+
+[DellDigital.AddReg]
+HKR,, CtOEM,, "Creative Labs"
+HKLM,%CTUninstall%\%DellDigitalszUninstall%,"UninstallString",0,"CtDrvIns.exe -remove USB\VID_041e&PID_4111 -script ctpdusb2.uns -plugin Jb3Inst.dll -pluginres Jb3Inst.crl"
+
+[DellDigital.NT.AddReg]
+HKR,, CtOEM,, "Creative Labs"
+HKLM,%CTUninstall%\%DellDigitalszUninstall%,"UninstallString",0,"CtDrvIns.exe -remove USB\VID_041e&PID_4111 -script ctpdusb2.uns -unsext NT -plugin Jb3Inst.dll -pluginres Jb3Inst.crl"
+
+[Jukebox.DrvRegInfo]
+HKLM, %SoftwareInstalled%\%Language%, "Friendly Name",, "Jukebox Series2 Drivers"
+HKLM, %SoftwareInstalled%\%Language%, "LanguageID", 0x10001, 1033
+HKLM, %SoftwareInstalled%\%Language%, "SoftwareID",, JUKEBOX_SERIES2_DRIVERS
+HKLM, %SoftwareInstalled%\%Language%, "Version",, "1.02.03"
+
+[Strings]
+Mfg="Dell"
+USB\VID_041e&PID_4111.DeviceDesc = "Dell Digital Jukebox"
+USB\VID_041e&PID_4126.DeviceDesc = "Dell DJ"
+USB\VID_041e&PID_4127.DeviceDesc = "Dell Pocket DJ"
+DiskId1 = "Dell Digital Jukebox Installation Disk #1"
+RunOnce="SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"
+CTUninstall = "SOFTWARE\Creative Tech\Driver Uninstaller"
+DellDigitalszUninstall = "Jukebox_Series2_USB"
+SoftwareInstalled = "Software\Creative Tech\Software Installed\Jukebox Series2 Drivers"
+Language = "1033"
+szInsPlugIn = "Jb3Inst.dll"
+MSRunOnce ="SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"
+szDeviceSetup = "Dell Digital Jukebox Setup"
