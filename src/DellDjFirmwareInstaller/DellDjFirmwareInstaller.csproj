@@ -10,10 +10,14 @@
     <RootNamespace>DellDjFirmwareInstaller</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>Dell DJ Gen 2 recovery project</Authors>
-    <Description>Firmware installer and verifier for the Dell DJ 20GB Gen 2 (recovery mode).</Description>
+    <Description>Firmware installer and verifier for the Dell DJ 20GB Gen 2 (x64 WinUSB recovery flash).</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MediaDevices" Version="2.0.0" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />

@@ -1,0 +1,44 @@
+;-------------------------------------------------------------------------
+; delldj_recovery_winusb.inf
+; Binds the inbox Microsoft WinUSB driver (winusb.sys) to the Dell DJ
+; 20GB Gen 2 recovery-mode interface (USB\VID_041E&PID_4126).
+;
+; This is NOT a Creative/Dell driver. It replaces the unusable 32-bit
+; recovery driver ctpdusb2.sys with the x64-native WinUSB driver so the
+; recovery protocol can be driven from user mode.
+;-------------------------------------------------------------------------
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ProviderName%
+CatalogFile = delldj_recovery_winusb.cat
+PnpLockdown = 1
+DriverVer   = 12/19/2026,1.0.0.0
+
+[Manufacturer]
+%ProviderName% = DellDj,NTamd64
+
+[DellDj.NTamd64]
+%DeviceDesc% = DellDjWinUSB_Install, USB\VID_041E&PID_4126
+
+[DellDjWinUSB_Install]
+Include = WINUSB.inf
+Needs   = WINUSB.NT
+
+[DellDjWinUSB_Install.HW]
+Include = WINUSB.inf
+Needs   = WINUSB.NT.HW
+AddReg  = DellDjWinUSB_Install.HW.AddReg
+
+[DellDjWinUSB_Install.HW.AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{8F2C7C1E-4B6A-4F0D-9C2E-6A1B5D3F7E90}"
+
+[DellDjWinUSB_Install.Services]
+Include = WINUSB.inf
+Needs   = WINUSB.NT.Services
+
+[Strings]
+ProviderName = "Dell DJ Open Recovery Project"
+DeviceDesc   = "Dell DJ 20GB Gen 2 Recovery Mode (WinUSB)"

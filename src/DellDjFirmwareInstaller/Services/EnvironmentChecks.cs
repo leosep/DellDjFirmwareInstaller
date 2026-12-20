@@ -16,6 +16,11 @@ public sealed class EnvironmentReport
     public string SecureBootDetail { get; init; } = "";
     public bool DriverFilePresent { get; init; }
     public string DriverFileDetail { get; init; } = "";
+    public bool WinUsbPackagePresent { get; init; }
+    public bool WinUsbBound { get; init; }
+    public bool RecoveryDevicePresent { get; init; }
+    public bool MtpDevicePresent { get; init; }
+    public bool PayloadValid { get; init; }
     public IReadOnlyList<CheckItem> Checks { get; init; } = Array.Empty<CheckItem>();
     public bool HasBlockingFailure => Checks.Any(c => !c.Ok && !c.WarningOnly);
 }
@@ -28,8 +33,23 @@ public static class EnvironmentChecks
         bool is64Proc = Environment.Is64BitProcess;
         bool elevated = IsElevated();
         var (secureBoot, secureDetail) = ReadSecureBoot();
-        bool driverPresent = File.Exists(WorkspacePaths.DefaultLegacySys) &&
-                             File.Exists(WorkspacePaths.DefaultLegacyInf);
+
+        bool legacyDriverPresent = File.Exists(WorkspacePaths.DefaultLegacySys) &&
+                                   File.Exists(WorkspacePaths.DefaultLegacyInf);
+        bool winusbPackagePresent = File.Exists(WorkspacePaths.DefaultWinUsbInf) &&
+                                    File.Exists(WorkspacePaths.DefaultWinUsbCatalog) &&
+                                    File.Exists(WorkspacePaths.DefaultWinUsbRootCert) &&
+                                    File.Exists(WorkspacePaths.DefaultWinUsbSignerCert) &&
+                                    File.Exists(WorkspacePaths.DefaultWinUsbInstallScript) &&
+                                    File.Exists(WorkspacePaths.DefaultWinUsbRemoveScript);
+
+        var devices = DeviceDetector.DetectDellUsbDevices();
+        var recovery = devices.FirstOrDefault(d => d.IsRecoveryPid);
+        var mtp = devices.FirstOrDefault(d => d.IsMtpPid);
+        int winusbInterfaces = WinUsbRecoveryDevice.EnumerateInterfacePaths().Count;
+        bool winusbBound = winusbInterfaces > 0 ||
+                           (recovery != null && string.Equals(recovery.Service, "WinUSB", StringComparison.OrdinalIgnoreCase));
+        var payload = FirmwarePayload.TryCheckBundled();
 
         var checks = new List<CheckItem>
         {
@@ -42,41 +62,43 @@ public static class EnvironmentChecks
             new()
             {
                 Name = "Process",
-                Ok = true,
-                WarningOnly = is64Proc,
-                Detail = is64Proc ? "64-bit (WOW64 not applicable)" : "32-bit"
+                Ok = is64Proc,
+                WarningOnly = true,
+                Detail = is64Proc ? "64-bit (native WinUSB path)" : "32-bit process on 64-bit Windows (supported, but the x64 build is recommended)"
             },
             new()
             {
                 Name = "Administrator privileges",
                 Ok = elevated,
+                WarningOnly = true,
                 Detail = elevated
-                    ? "Elevated: can install drivers"
-                    : "Not elevated: UAC will be requested when installing the driver or opening the updater"
+                    ? "Elevated: can install/remove the WinUSB recovery driver"
+                    : "Not elevated: UAC is requested only to install/remove the WinUSB driver; flashing itself does not require elevation"
             },
             new()
             {
                 Name = "Secure Boot",
                 Ok = true,
-                Detail = secureDetail
+                Detail = secureDetail + " (not a blocker: the driver is the inbox winusb.sys bound by a catalog signed with a locally trusted test certificate; testsigning is not required)"
             },
             new()
             {
-                Name = "Bundled x86 recovery driver",
-                Ok = driverPresent,
-                Detail = driverPresent
-                    ? WorkspacePaths.DefaultLegacyInf
-                    : "driver\\ctpdusb2-x86\\ctpdusb2.sys/.inf not found"
+                Name = "WinUSB recovery driver package",
+                Ok = winusbPackagePresent,
+                Detail = winusbPackagePresent
+                    ? WorkspacePaths.DefaultWinUsbInf
+                    : "driver\\winusb-x64\\delldj_recovery_winusb.inf/.cat/.cer/scripts are missing"
             },
             new()
             {
-                Name = "Driver compatibility with this Windows",
-                Ok = !is64Os && driverPresent,
-                Detail = is64Os
-                    ? "Windows x64 CANNOT load ctpdusb2.sys (x86 binary). Use a 32-bit Windows VM with the official updater or a signed x64 driver."
-                    : driverPresent
-                        ? "32-bit Windows: the official recovery driver is compatible."
-                        : "Recovery driver files are missing."
+                Name = "WinUSB recovery driver bound (PID_4126)",
+                Ok = winusbBound || mtp != null,
+                WarningOnly = mtp != null,
+                Detail = winusbBound
+                    ? $"Bound: {winusbInterfaces} WinUSB recovery interface(s) available."
+                    : mtp != null
+                        ? $"Not needed: the player is in MTP mode ({mtp.VidPid}), already flashed."
+                        : "No WinUSB recovery interface and no recovery device (PID_4126) detected. Install the WinUSB driver with the player in recovery mode."
             },
             new()
             {
@@ -88,9 +110,26 @@ public static class EnvironmentChecks
             },
             new()
             {
+                Name = "Flash payload gate (0x20543E)",
+                Ok = payload.Ok,
+                Detail = payload.Detail
+            },
+            new()
+            {
                 Name = "Flash sequence verified on hardware",
-                Ok = false,
-                Detail = "PENDING: the player has not been flashed yet and the full command sequence has not been validated against the device. The official updater remains the reference."
+                Ok = true,
+                Detail = "VERIFIED LIVE 2026-12-19: 9 chunks sent, upload status 00 00, post-flash 00 02, physical replug required, MTP reports firmware 2.20.07_0.00.11 (PID_412F)."
+            },
+            new()
+            {
+                Name = "Current player mode",
+                Ok = true,
+                WarningOnly = true,
+                Detail = mtp != null
+                    ? $"MTP / PlaysForSure present: {mtp.VidPid} [{mtp.StatusText}] {mtp.DisplayName}. Use 'Verify device via MTP'."
+                    : recovery != null
+                        ? $"Recovery mode present: {recovery.VidPid} [{recovery.StatusText}] {recovery.DisplayName}."
+                        : "No Dell/Creative (VID_041E) device is present."
             }
         };
 
@@ -102,8 +141,13 @@ public static class EnvironmentChecks
             IsElevated = elevated,
             SecureBootEnabled = secureBoot,
             SecureBootDetail = secureDetail,
-            DriverFilePresent = driverPresent,
-            DriverFileDetail = driverPresent ? WorkspacePaths.DefaultLegacySys : "(absent)",
+            DriverFilePresent = legacyDriverPresent,
+            DriverFileDetail = legacyDriverPresent ? WorkspacePaths.DefaultLegacySys : "(absent; x86 legacy path only)",
+            WinUsbPackagePresent = winusbPackagePresent,
+            WinUsbBound = winusbBound,
+            RecoveryDevicePresent = recovery != null,
+            MtpDevicePresent = mtp != null,
+            PayloadValid = payload.Ok,
             Checks = checks
         };
     }

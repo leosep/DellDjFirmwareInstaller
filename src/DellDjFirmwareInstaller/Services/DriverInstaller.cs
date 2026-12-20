@@ -1,14 +1,24 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Actions that require UAC: installing the x86 driver, opening the official updater,
-/// or restarting this app elevated. Nothing runs automatically.
+/// Actions that require UAC: installing/removing the x64 WinUSB recovery driver,
+/// the legacy x86 driver (32-bit Windows only), opening the official updater, or
+/// restarting this app elevated. Nothing runs automatically.
 /// </summary>
 public static class DriverInstaller
 {
+    public static bool WinUsbPackageExists =>
+        File.Exists(WorkspacePaths.DefaultWinUsbInf) &&
+        File.Exists(WorkspacePaths.DefaultWinUsbCatalog) &&
+        File.Exists(WorkspacePaths.DefaultWinUsbRootCert) &&
+        File.Exists(WorkspacePaths.DefaultWinUsbSignerCert) &&
+        File.Exists(WorkspacePaths.DefaultWinUsbInstallScript) &&
+        File.Exists(WorkspacePaths.DefaultWinUsbRemoveScript);
+
     public static bool CanInstallLegacyDriver =>
         !Environment.Is64BitOperatingSystem &&
         File.Exists(WorkspacePaths.DefaultLegacyInf) &&
@@ -17,6 +27,43 @@ public static class DriverInstaller
     public static bool LegacyInfExists => File.Exists(WorkspacePaths.DefaultLegacyInf);
 
     public static bool UpdaterExists => File.Exists(WorkspacePaths.DefaultUpdaterExe);
+
+    /// <summary>
+    /// Runs install-winusb.ps1 or remove-winusb.ps1 elevated and waits for it.
+    /// Returns the script exit code and the transcript path. -1 means UAC was
+    /// cancelled or the process could not be started.
+    /// </summary>
+    public static (int ExitCode, string LogPath) RunWinUsbScriptElevated(bool install)
+    {
+        string script = install ? WorkspacePaths.DefaultWinUsbInstallScript : WorkspacePaths.DefaultWinUsbRemoveScript;
+        if (!File.Exists(script))
+            throw new FileNotFoundException("WinUSB helper script not found.", script);
+
+        Directory.CreateDirectory(WorkspacePaths.LogsDir);
+        string logPath = Path.Combine(WorkspacePaths.LogsDir,
+            $"winusb-{(install ? "install" : "remove")}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -LogPath \"{logPath}\"",
+            WorkingDirectory = WorkspacePaths.WinUsbDriverDir,
+            UseShellExecute = true,
+            Verb = "runas"
+        };
+
+        try
+        {
+            using var process = Process.Start(psi);
+            if (process == null) return (-1, logPath);
+            process.WaitForExit();
+            return (process.ExitCode, logPath);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            return (-1, logPath); // UAC cancelled
+        }
+    }
 
     public static void InstallLegacyDriverElevated()
     {
@@ -66,7 +113,7 @@ public static class DriverInstaller
             Process.Start(psi);
             return true;
         }
-        catch (System.ComponentModel.Win32Exception)
+        catch (Win32Exception)
         {
             return false; // the user cancelled UAC
         }

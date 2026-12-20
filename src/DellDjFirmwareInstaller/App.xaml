@@ -56,6 +56,19 @@
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         </Style>
 
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#B3261E" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="ProgressBarStyle" TargetType="ProgressBar">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Background" Value="#0D121A" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Margin" Value="0,4,0,8" />
+        </Style>
+
         <Style x:Key="ListBoxStyle" TargetType="ListBox">
             <Setter Property="Background" Value="#0D121A" />
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

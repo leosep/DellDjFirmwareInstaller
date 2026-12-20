@@ -1,51 +1,49 @@
 # Project status
 
-Work date: 2026-12-19.
+Work date: 2026-12-19. Application version: **1.1.0**.
 
-## 1. Player status
+## 1. Player status (reference unit)
 
 | Item | Value |
 |---|---|
 | Name | Dell DJ (Gen 2, 20 GB) |
-| Device ID | `USB\VID_041E&PID_4126\0101255148039095` |
-| USB revision | `REV_0100` |
-| Status | Present, **Code 28** (`CM_PROB_FAILED_INSTALL`), no driver bound |
-| Mode | Recovery (`PID_4126`) |
-| Flashed | **No.** The device has not been touched in this session. |
+| Recovery device ID | `USB\VID_041E&PID_4126\0101255148039095` (`REV_0100`) |
+| State before flash | Recovery mode (`PID_4126`), no driver bound (Code 28) |
+| Flash performed | **Yes** - live WinUSB flash on 2026-12-19 (official v2.20.07 firmware) |
+| State after flash | **MTP / PlaysForSure**, `USB\VID_041E&PID_412F`, class WPD, service `WUDFWpdMtp` |
+| Firmware reported over MTP | **`2.20.07_0.00.11`** |
+| Player content | **Erased** by the firmware update (expected) |
 
 ## 2. What is done and verified
 
-- [x] Official firmware downloaded and preserved: `firmware\official\R107735.EXE` (v2.20.07 A02). `R95822.EXE` and `R107733.EXE` were analyzed as references (not included in the repository).
-- [x] Official updater extracted: `firmware\official\PDJ_A02.exe` (2,056,192 B).
-- [x] Blob algorithm reconstructed and reimplemented in C# and Python; it produces the 5 blobs from `PDJ_A02.exe`.
-- [x] CIFF blob extracted, saved as `Dell_DJ_Gen2_v2.20.07.ciff` (2,118,720 B, SHA-256 `64c16abcadbcbabc97147f44b222231e442023569a461b5a88a67f31f2b44bec`), and structurally validated.
-- [x] Official x86 recovery driver located and copied to `driver\ctpdusb2-x86\`.
-- [x] Low-level protocol analyzed and ported to C#: open, IOCTL, TX/RX rings, send/receive items, alignment padding.
-- [x] .NET 9 WPF application compiled (0 errors, 0 warnings), published in `dist\`.
-- [x] Headless self-test executed: firmware/extraction OK; device detected in Code 28.
-- [x] Technical and rollback documentation.
-- [x] App icon and Windows MSI installer built, validated, and published as a GitHub release.
+- [x] Official firmware preserved: `firmware\official\R107735.EXE` (v2.20.07 A02), `PDJ_A02.exe`, and the extracted CIFF `Dell_DJ_Gen2_v2.20.07.ciff` (2,118,720 B, SHA-256 `64c16abc...b44bec`).
+- [x] Blob extraction (XOR + zlib) and CIFF structural validation implemented in C# and Python.
+- [x] Complete recovery protocol documented and implemented on x64 through **WinUSB**.
+- [x] x64 WinUSB recovery driver package in `driver\winusb-x64\`: `delldj_recovery_winusb.inf` binds the Microsoft-signed inbox `winusb.sys` to `USB\VID_041E&PID_4126`, exposing interface GUID `{8F2C7C1E-4B6A-4F0D-9C2E-6A1B5D3F7E90}`. The catalog is signed with a bundled disposable test root/signer certificate; the install script trusts them in `LocalMachine\Root` and `LocalMachine\TrustedPublisher`. No `testsigning` is required.
+- [x] Flash payload hard gate: the bytes sent over WinUSB are the official CIFF **minus its final two zero bytes**: length `0x20543E` (2,118,718 B), SHA-256 `2e7c715d9456e60d934fea0ef52e1e57dff9d6bf50dc96deb231ac93678de61d`. Both the full CIFF and the payload are pinned by length and SHA-256 before any USB I/O.
+- [x] **Flash sequence validated on live hardware (2026-12-19):** 9 chunks sent (8 x `0x40000` + remainder), upload status `00 00`, post-flash command returned `00 02`, final close timed out as expected, and after a **physical unplug/replug** the player booted MTP mode and reported firmware `2.20.07_0.00.11`.
+- [x] Independent post-flash verification over **MTP** (`MediaDevices`, `MtpVerifier`): firmware version, model, manufacturer, serial and storage.
+- [x] .NET 9 WPF application v1.1.0: WinUSB driver install/remove, read-only WinUSB probe, confirmed destructive flash with progress, and MTP verification. Headless CLI equivalents (`--probe`, `--verify-mtp`, `--flash --confirm-erase`).
+- [x] App icon, Windows x64 MSI installer scripts and documentation updated for v1.1.0.
 
-## 3. Blockers and pending work (honest)
+## 3. Important caveats
 
-1. **Driver on Windows x64.** `ctpdusb2.sys` is x86 and Windows x64 cannot load x86 kernel drivers. The available x64 package (`ctpdusbx.sys`, Creative "Jukebox 3 Drivers", 2006) is for normal mode and its INF does not include `PID_4126`.
-2. **High-level flash sequence not validated.** The transport primitives and the wrappers in `PDJ_A02.exe` are identified, but the exact command/item sequence that writes `FBOOT`/`FRESC`/the packed image, along with its responses/retries, has not been reconstructed or tested on hardware. That is why the app does **not** flash automatically.
-3. **Packed `PACK` image (896,760 B) not decrypted.** It is the high-entropy block (7.9998) at `0x3F7FC`; it is not direct zlib/gzip. The official updater knows how to process it. The CIFF is validated structurally and by lengths/hashes, not cryptographically.
-4. **Elevation and real test.** The current session is not elevated; the driver could not be installed and the official updater could not be run against the device.
+1. **Flashing erases all player content** and cannot be undone. The UI requires explicit confirmation and the CLI requires `--confirm-erase`.
+2. **Do not cancel or abort** during the flash; there is no cancellation by design. On timeout, pending bulk operations are left pending rather than cancelled/aborted.
+3. **After flashing, physically unplug/replug the player** (direct port, no hub). Do not reflash because the post-flash status is non-zero (`00 02` is expected on the reference unit) or the final close times out.
+4. **Only the validated payload is accepted.** Any other firmware/CIFF fails the hard gate before USB I/O.
+5. **No automatic flashing on startup.** The flash is only triggered by the explicit button confirmation or `--flash --confirm-erase`.
+6. The legacy x86 driver `ctpdusb2.sys` remains bundled for the official `PDJ_A02.exe` on 32-bit Windows / 32-bit VM as an alternative path. Windows x64 cannot load it.
+7. The packed `PACK` block has not been decrypted; the flash writes the official CIFF payload as a whole, so decrypting it is not required.
 
-These blockers are consistent with the current state: **the player remains in recovery mode, untouched.**
+## 4. Key files
 
-## 4. Recommended path now
-
-1. **32-bit Windows VM with USB passthrough** (VirtualBox/VMware): install the official driver from `driver\ctpdusb2-x86\`, connect the player to the VM, and run `firmware\official\PDJ_A02.exe` as administrator. This is exactly the path that uses the official software and requires no development. Steps in `DRIVER_AND_EXECUTION.md`.
-2. **Medium term:** a signed x64 driver (WinUSB/libusbK + INF following Microsoft guidelines) that exposes the same interface, and complete/validate the flash sequence. The `RecoveryTransport` layer already provides the transport foundation.
-3. **Not recommended:** disabling Secure Boot and using test signing with a custom x64 driver. Lab only, with risk of bricking and no guarantee the player will boot.
-
-## 5. Key files
-
-- `firmware\official\Dell_DJ_Gen2_v2.20.07.ciff` - validated firmware.
-- `firmware\official\PDJ_A02.exe` - official updater (use on 32-bit Windows).
-- `docs\RECOVERY_PROTOCOL.md` - protocol details.
-- `docs\FIRMWARE.md` - extraction and CIFF.
-- `docs\DRIVER_AND_EXECUTION.md` - VM / driver execution plan.
-- `docs\ROLLBACK.md` - what to do if something fails.
+- `firmware\official\Dell_DJ_Gen2_v2.20.07.ciff` - validated official firmware.
+- `firmware\official\PDJ_A02.exe` - official 32-bit updater (fallback on 32-bit Windows).
+- `driver\winusb-x64\` - x64 WinUSB recovery driver package and install/remove scripts.
+- `driver\ctpdusb2-x86\` - legacy x86 recovery driver for the official updater.
+- `docs\RECOVERY_PROTOCOL.md` - protocol details including the validated WinUSB sequence.
+- `docs\FIRMWARE.md` - extraction and CIFF format.
+- `docs\DRIVER_AND_EXECUTION.md` - x64 WinUSB flow and 32-bit VM alternative.
+- `docs\TESTS.md` - tests and hardware validation results.
+- `docs\ROLLBACK.md` - precautions, recovery and rollback.

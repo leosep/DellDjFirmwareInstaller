@@ -27,6 +27,7 @@ public static class DeviceDetector
             ["4126"] = ("Dell DJ (Gen 2) - recovery", true, false),
             ["4111"] = ("Dell Digital Jukebox - recovery", true, false),
             ["4127"] = ("Dell Pocket DJ - recovery", true, false),
+            ["412F"] = ("Dell DJ (Gen 2) - MTP / PlaysForSure", false, true),
             ["4130"] = ("Dell DJ (Gen 2) - MTP / PlaysForSure", false, true),
             ["411D"] = ("Dell DJ - normal mode", false, false),
             ["411E"] = ("Dell DJ - normal mode", false, false),

@@ -106,9 +106,40 @@ Reading is done with `ReadFile(handle, rxRing, 0x2000)` (`0x414cc0`) and consume
 | `0x414e00` | IOCTL `0x222008` (async start). |
 | `0x414b60` | Full context open (CreateFile + `UWIN` + size/mode IOCTLs). |
 
-## 7. What remains to be verified
+## 7. WinUSB transport on Windows x64
 
-- The **high-level flash sequence**: which items are sent in each phase, which responses are expected, how `FBOOT`, `FRESC`, the `PACK` image, and `Jboxcrl.crl` are used, and the retry logic.
-- No write has been performed against the player. The app engine only implements the probe (`UWIN` + read-only IOCTLs); it does not send firmware.
+The x86 driver `ctpdusb2.sys` cannot load on Windows x64. The repository includes `driver\winusb-x64\delldj_recovery_winusb.inf`, which binds the Microsoft-signed inbox `winusb.sys` to `USB\VID_041E&PID_4126` and exposes interface GUID `{8F2C7C1E-4B6A-4F0D-9C2E-6A1B5D3F7E90}` with the same endpoints used by the recovery protocol:
 
-Any progress on the sequence must first be tested with the official updater in a 32-bit VM and a USB capture (USBPcap/Wireshark) to validate the exact order before enabling writes in the app.
+- Bulk OUT `0x01`, bulk IN `0x82`.
+- Vendor control requests on `0x20`: `0xfd` opens a recovery session, `0xfe` closes it.
+- All transfers use `FILE_FLAG_OVERLAPPED`. Pending bulk reads/writes are never cancelled, aborted or reset during the flash flow; on timeout they are left pending and the device object is poisoned. Control transfers may cancel on timeout except the final post-flash close.
+
+All bulk OUT frames use a 31-byte header starting with `"USBC"` (`55 53 42 43`), a big-endian uint32 payload length at offset 8, zero padding, followed by the raw payload bytes. Bulk IN responses are raw bytes. The WinUSB implementation is in `WinUsbRecoveryDevice.cs` and `RecoveryFlasher.cs`.
+
+## 8. Validated flash sequence (live hardware, 2026-12-19)
+
+The following sequence was run against the reference Dell DJ 20 GB Gen 2 in recovery mode (`USB\VID_041E&PID_4126`) and booted the new firmware after a physical replug:
+
+| Step | Request | Observed response |
+|---|---|---|
+| 1 | Control `0x20/0xfd` (open session) | Success |
+| 2 | Version query `00 08 00 01 01 00 00 02 01 14 00 00` | Status `00 00` |
+| 3 | Init upload `00 0b 00 01 00 01` + BE32(total length `0x20543E`) | No read |
+| 4 | 9 chunks: `8 x 0x40000` + remainder `0x543E`, no reads between chunks | No read until step 5 |
+| 5 | One 2-byte bulk IN upload status | `00 00` |
+| 6 | Control `0x20/0xfe` (close), close handle, reopen WinUSB, control `0x20/0xfd` | Success |
+| 7 | Post-flash `00 07 00 01 00 04 00 12 00 00 00 00` | 2-byte status `00 02` (non-zero on the reference unit) |
+| 8 | Final close control `0x20/0xfe` | Timed out with error `1460`; expected |
+
+After step 8 the player stopped answering over WinUSB. A **physical unplug/replug** was required. The player then enumerated as `USB\VID_041E&PID_412F` (MTP/PlaysForSure, class WPD, service `WUDFWpdMtp`) and MTP reported firmware **`2.20.07_0.00.11`**.
+
+Because a non-zero post-flash status (`00 02`) and a final-close timeout were observed on a successful flash, the app treats upload status `00 00` as "firmware committed pending physical replug": it never reports those post-flash outcomes as "reflash". Independent verification is done over MTP.
+
+## 9. Payload derivation and hard gate
+
+The bytes actually sent are the official CIFF file **minus its final two zero bytes**:
+
+- Full CIFF: `0x205440` (2,118,720 B), SHA-256 `64c16abcadbcbabc97147f44b222231e442023569a461b5a88a67f31f2b44bec`.
+- Flash payload: `0x20543E` (2,118,718 B), SHA-256 `2e7c715d9456e60d934fea0ef52e1e57dff9d6bf50dc96deb231ac93678de61d`.
+
+Both lengths and hashes are verified before any USB I/O (`FirmwarePayload.cs`). A payload that fails the gate is rejected without opening the device.

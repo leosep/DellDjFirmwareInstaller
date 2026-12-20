@@ -6,16 +6,25 @@ using DellDjFirmwareInstaller.Models;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Headless mode for self-tests and extraction:
+/// Headless mode for self-tests, extraction, verification, and the validated flash:
 ///   --selftest [--report path]
 ///   --extract &lt;PDJ_A02.exe&gt; &lt;output_folder&gt;
 ///   --inspect &lt;file.ciff&gt; [--out path]
 ///   --detect [--out path]
+///   --probe [--out path]
+///   --verify-mtp [--out path]
+///   --flash --confirm-erase [--out path]
 /// </summary>
 public static class CliRunner
 {
+    private static readonly string[] CliFlags =
+    {
+        "--selftest", "--extract", "--inspect", "--detect", "--help", "-h", "/?",
+        "--probe", "--verify-mtp", "--flash"
+    };
+
     public static bool IsCliInvocation(string[] args) =>
-        args.Any(a => a is "--selftest" or "--extract" or "--inspect" or "--detect" or "--help" or "-h" or "/?");
+        args.Any(a => CliFlags.Contains(a, StringComparer.OrdinalIgnoreCase));
 
     public static int Run(string[] args)
     {
@@ -24,7 +33,7 @@ public static class CliRunner
         {
             if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))
             {
-                const string help = "Usage:\n  DellDjFirmwareInstaller.exe --selftest [--report path]\n  DellDjFirmwareInstaller.exe --extract <PDJ_A02.exe> <output_folder>\n  DellDjFirmwareInstaller.exe --inspect <file.ciff> [--out path]\n  DellDjFirmwareInstaller.exe --detect [--out path]\n";
+                string help = BuildHelp();
                 WriteReport(reportPath ?? WorkspacePaths.SelfTestReportPath, help);
                 Console.WriteLine(help);
                 return 0;
@@ -59,6 +68,10 @@ public static class CliRunner
                 return 0;
             }
 
+            if (args.Contains("--probe")) return RunProbe(reportPath);
+            if (args.Contains("--verify-mtp")) return RunVerifyMtp(reportPath);
+            if (args.Contains("--flash")) return RunFlash(args, reportPath);
+
             // --selftest (default)
             return RunSelfTest(reportPath ?? WorkspacePaths.SelfTestReportPath);
         }
@@ -69,6 +82,91 @@ public static class CliRunner
             Console.Error.WriteLine(text);
             return 1;
         }
+    }
+
+    private static string BuildHelp() =>
+        "Dell DJ 20 GB Gen 2 Firmware Installer - headless commands\n" +
+        "  DellDjFirmwareInstaller.exe --selftest [--report path]\n" +
+        "      Validates firmware, flash payload gate, WinUSB package and environment (no USB I/O).\n" +
+        "  DellDjFirmwareInstaller.exe --extract <PDJ_A02.exe> <output_folder>\n" +
+        "  DellDjFirmwareInstaller.exe --inspect <file.ciff> [--out path]\n" +
+        "  DellDjFirmwareInstaller.exe --detect [--out path]\n" +
+        "  DellDjFirmwareInstaller.exe --probe [--out path]\n" +
+        "      Read-only WinUSB session: open, version query, close. Sends no firmware.\n" +
+        "  DellDjFirmwareInstaller.exe --verify-mtp [--out path]\n" +
+        "      Independent verification over MTP: firmware version, model, serial, storage.\n" +
+        "  DellDjFirmwareInstaller.exe --flash --confirm-erase [--out path]\n" +
+        "      DESTRUCTIVE: writes official firmware over WinUSB. Erases all player content.\n" +
+        "      Requires --confirm-erase. After it finishes, PHYSICALLY unplug/replug the player,\n" +
+        "      then run --verify-mtp. Exit codes: 0 = firmware written (upload status 00 00),\n" +
+        "      2 = confirmation required / payload gate failed, 7 = flash failed.\n";
+
+    private static int RunProbe(string? reportPath)
+    {
+        var lines = new List<string> { "== WINUSB RECOVERY PROBE (READ-ONLY) ==" };
+        var result = RecoveryFlasher.Probe(lines.Add);
+        lines.Add("RESULT: " + (result.Success ? "OK - " : "FAILED - ") + result.Message);
+        string text = string.Join(Environment.NewLine, lines);
+        if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
+        Console.WriteLine(text);
+        return result.Success ? 0 : 4;
+    }
+
+    private static int RunVerifyMtp(string? reportPath)
+    {
+        var lines = new List<string> { "== MTP VERIFICATION ==" };
+        var result = MtpVerifier.QueryDell(lines.Add);
+        lines.Add("RESULT: " + (result.Success ? "OK - " : "FAILED - ") + result.Summary);
+        string text = string.Join(Environment.NewLine, lines);
+        if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
+        Console.WriteLine(text);
+        return result.Success ? 0 : 5;
+    }
+
+    private static int RunFlash(string[] args, string? reportPath)
+    {
+        if (!args.Contains("--confirm-erase", StringComparer.OrdinalIgnoreCase))
+        {
+            const string warning =
+                "ADVERTENCIA / WARNING\n" +
+                "Este comando escribe el firmware oficial en el Dell DJ y BORRA TODO EL CONTENIDO del reproductor.\n" +
+                "This command writes the official firmware to the Dell DJ and ERASES ALL CONTENT on the player.\n" +
+                "No se realizo ningun acceso USB. / No USB I/O was performed.\n" +
+                "Para continuar, vuelva a ejecutar con --confirm-erase. / Re-run with --confirm-erase to continue.\n";
+            if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, warning);
+            Console.WriteLine(warning);
+            return 2;
+        }
+
+        var lines = new List<string> { "== WINUSB FLASH ==" };
+        void Log(string message)
+        {
+            lines.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+            Console.WriteLine(message);
+        }
+
+        byte[] payload;
+        try
+        {
+            payload = FirmwarePayload.DeriveFromCiffFile(WorkspacePaths.DefaultCiffPath);
+            Log($"Payload gate OK: {payload.Length:N0} bytes (0x{payload.Length:X}), SHA-256 {FirmwarePayload.ExpectedSha256}.");
+        }
+        catch (Exception ex)
+        {
+            Log("Payload gate FAILED: " + ex.Message + ". No USB I/O was performed.");
+            if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, string.Join(Environment.NewLine, lines));
+            return 2;
+        }
+
+        var result = RecoveryFlasher.Flash(payload, Log);
+        Log("RESULT: " + result.Summary);
+        if (result.FirmwareWritten)
+        {
+            Log("NEXT / SIGUIENTE: desenchufe y vuelva a enchufar fisicamente el reproductor (puerto directo, sin hub), espere a que Windows lo detecte y ejecute --verify-mtp.");
+            Log("NEXT: PHYSICALLY unplug and replug the player (direct port, no hub), wait for Windows to enumerate it, then run --verify-mtp.");
+        }
+        if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, string.Join(Environment.NewLine, lines));
+        return result.FirmwareWritten ? 0 : 7;
     }
 
     private static int RunExtract(string exePath, string outputDir)
@@ -110,13 +208,31 @@ public static class CliRunner
         var sb = new StringBuilder();
         var failures = new List<string>();
         sb.AppendLine("=== DELL DJ GEN 2 FIRMWARE INSTALLER SELF-TEST ===");
+        sb.AppendLine($"Version: 1.1.0");
         sb.AppendLine($"Date: {DateTimeOffset.Now:O}");
         sb.AppendLine($"Workspace root: {WorkspacePaths.Root}");
+        sb.AppendLine("Note: this self-test is read-only and does not open or write the USB device.");
         sb.AppendLine();
+
+        // Load the bundled firmware first so the environment checks reflect its real state.
+        FirmwareInspection? bundledInspection = null;
+        string? firmwareError = null;
+        try
+        {
+            var bundled = FirmwareLoader.LoadBundled();
+            bundledInspection = bundled.Inspection;
+            if (!bundled.Inspection.IsValid)
+                failures.Add("Structural validation of the bundled CIFF has failures.");
+        }
+        catch (Exception ex)
+        {
+            firmwareError = ex.Message;
+            failures.Add("Could not load the bundled firmware: " + ex.Message);
+        }
 
         // 1) Environment
         sb.AppendLine("== 1. ENVIRONMENT ==");
-        var env = EnvironmentChecks.Collect(false);
+        var env = EnvironmentChecks.Collect(bundledInspection?.IsValid == true);
         sb.AppendLine(ReportFormatter.EnvironmentToText(env));
         sb.AppendLine();
 
@@ -125,33 +241,30 @@ public static class CliRunner
         var devices = DeviceDetector.DetectDellUsbDevices();
         sb.AppendLine(ReportFormatter.DevicesToText(devices));
         var recovery = devices.FirstOrDefault(d => d.IsRecoveryPid);
-        if (recovery == null)
+        var mtp = devices.FirstOrDefault(d => d.IsMtpPid);
+        if (recovery == null && mtp == null)
+            sb.AppendLine("NOTE: no Dell/Creative device is detected right now (neither recovery PID_4126 nor MTP PID_412F).");
+        if (recovery != null)
         {
-            sb.AppendLine("WARNING: no device in a recovery PID (4126/4111/4127) is detected right now.");
+            sb.AppendLine($"Recovery device detected: {recovery.DeviceId} | {recovery.StatusText} | Service: {(string.IsNullOrWhiteSpace(recovery.Service) ? "(none)" : recovery.Service)}");
+            if (env.WinUsbBound)
+                sb.AppendLine("WinUSB recovery interface is available.");
+            else
+                sb.AppendLine("NOTE: WinUSB recovery driver is not bound; install driver\\winusb-x64\\install-winusb.ps1 (elevated) with the player in recovery mode.");
         }
-        else
-        {
-            sb.AppendLine($"Recovery device detected: {recovery.DeviceId} | {recovery.StatusText}");
-            if (recovery.ProblemCode != 0)
-                sb.AppendLine($"WARNING: the device has problem {recovery.ProblemCode}; no driver is bound.");
-        }
+        if (mtp != null)
+            sb.AppendLine($"MTP device detected: {mtp.DeviceId} | {mtp.StatusText} | {mtp.DisplayName} (flashed / normal mode)");
         sb.AppendLine();
 
         // 3) Bundled firmware
         sb.AppendLine("== 3. BUNDLED FIRMWARE ==");
-        FirmwareInspection? bundledInspection = null;
-        try
+        if (bundledInspection != null)
         {
-            var bundled = FirmwareLoader.LoadBundled();
-            bundledInspection = bundled.Inspection;
-            sb.AppendLine(ReportFormatter.InspectionToText(bundled.Inspection));
-            if (!bundled.Inspection.IsValid)
-                failures.Add("Structural validation of the bundled CIFF has failures.");
+            sb.AppendLine(ReportFormatter.InspectionToText(bundledInspection));
         }
-        catch (Exception ex)
+        else
         {
-            failures.Add("Could not load the bundled firmware: " + ex.Message);
-            sb.AppendLine("ERROR: " + ex.Message);
+            sb.AppendLine("ERROR: " + (firmwareError ?? "The bundled firmware could not be loaded."));
         }
         sb.AppendLine();
 
@@ -197,30 +310,52 @@ public static class CliRunner
         }
         sb.AppendLine();
 
-        // 5) Driver files
-        sb.AppendLine("== 5. X86 RECOVERY DRIVER ==");
-        sb.AppendLine($"INF: {WorkspacePaths.DefaultLegacyInf} -> {(File.Exists(WorkspacePaths.DefaultLegacyInf) ? "present" : "MISSING")}");
-        sb.AppendLine($"SYS: {WorkspacePaths.DefaultLegacySys} -> {(File.Exists(WorkspacePaths.DefaultLegacySys) ? "present" : "MISSING")}");
-        sb.AppendLine("Note: ctpdusb2.sys is x86; Windows x64 cannot load it. On x64 use a 32-bit Windows VM or a signed x64 driver.");
+        // 5) Flash payload gate
+        sb.AppendLine("== 5. FLASH PAYLOAD GATE (CIFF minus final 2 zero bytes) ==");
+        var payloadCheck = FirmwarePayload.TryCheckBundled();
+        sb.AppendLine($"Expected: {FirmwarePayload.ExpectedLength:N0} bytes (0x{FirmwarePayload.ExpectedLength:X}), SHA-256 {FirmwarePayload.ExpectedSha256}");
+        sb.AppendLine($"Result:   {(payloadCheck.Ok ? "OK" : "FAILED")} - {payloadCheck.Detail}");
+        if (!payloadCheck.Ok) failures.Add("Flash payload gate failed: " + payloadCheck.Detail);
         sb.AppendLine();
 
-        // 6) Result
-        sb.AppendLine("== 6. RESULT ==");
-        var firmwareChecks = bundledInspection != null
-            ? EnvironmentChecks.Collect(bundledInspection.IsValid).Checks
-            : EnvironmentChecks.Collect(false).Checks;
+        // 6) WinUSB driver package
+        sb.AppendLine("== 6. WINUSB RECOVERY DRIVER PACKAGE (driver\\winusb-x64) ==");
+        foreach (string path in new[]
+                 {
+                     WorkspacePaths.DefaultWinUsbInf, WorkspacePaths.DefaultWinUsbCatalog,
+                     WorkspacePaths.DefaultWinUsbRootCert, WorkspacePaths.DefaultWinUsbSignerCert,
+                     WorkspacePaths.DefaultWinUsbInstallScript, WorkspacePaths.DefaultWinUsbRemoveScript
+                 })
+        {
+            bool exists = File.Exists(path);
+            sb.AppendLine($"  {Path.GetFileName(path),-32} {(exists ? "present" : "MISSING")}");
+            if (!exists) failures.Add("WinUSB driver package file is missing: " + path);
+        }
+        if (File.Exists(WorkspacePaths.DefaultWinUsbInf))
+            sb.AppendLine($"  INF SHA-256: {FirmwarePayload.Sha256(File.ReadAllBytes(WorkspacePaths.DefaultWinUsbInf))}");
+        sb.AppendLine($"  Interface GUID: {{{WinUsbRecoveryDevice.InterfaceGuid}}} | bound now: {env.WinUsbBound}");
+        sb.AppendLine("  Legacy x86 driver ctpdusb2.sys remains bundled for 32-bit Windows / the official updater; Windows x64 cannot load it.");
+        sb.AppendLine();
+
+        // 7) Reference hardware validation
+        sb.AppendLine("== 7. FLASH SEQUENCE VERIFIED ON HARDWARE ==");
+        sb.AppendLine("  Date: 2026-12-19. Live WinUSB flash of this unit succeeded: 9 chunks sent, upload status 00 00,");
+        sb.AppendLine("  post-flash response 00 02, final close timed out (expected), physical replug booted MTP mode.");
+        sb.AppendLine("  Post-flash identity: USB\\VID_041E&PID_412F, class WPD, service WUDFWpdMtp;");
+        sb.AppendLine("  MTP firmware query: 2.20.07_0.00.11 (see docs/TESTS.md).");
+        sb.AppendLine("  This self-test did not touch the device.");
+        sb.AppendLine();
+
+        // 8) Result
+        sb.AppendLine("== 8. RESULT ==");
+        var firmwareChecks = env.Checks;
         foreach (var c in firmwareChecks)
             sb.AppendLine("  " + c.DisplayLine);
-        sb.AppendLine();
-        sb.AppendLine("Known blockers (expected, not build failures):");
-        sb.AppendLine("  - Windows x64 cannot load ctpdusb2.sys (x86); the device remains without a driver (Code 28).");
-        sb.AppendLine("  - The full flash command sequence has not been run against hardware; no automatic flashing is performed.");
-        sb.AppendLine("  - The official updater PDJ_A02.exe + x86 driver work on 32-bit Windows (VM with USB passthrough).");
         sb.AppendLine();
 
         if (failures.Count == 0)
         {
-            sb.AppendLine("SELF-TEST RESULT: OK (no firmware/extraction failures)");
+            sb.AppendLine("SELF-TEST RESULT: OK (no firmware/extraction/payload/package failures)");
         }
         else
         {

@@ -9,7 +9,7 @@
 | `R95822.EXE` | v2.10.03 A00 (PlaysForSure) | Earlier reference (not included in the repository); not used. |
 | `R107733.EXE` | v2.20.07 A02 (Pocket DJ, `PPDJ_A02.exe`) | Reference (not included in the repository); do not use on Gen 2. |
 
-When completed, Gen 2 firmware switches the player to MTP/PlaysForSure (`PID_4130`, `ctmtp.inf`) and **erases the player's content**.
+When completed, Gen 2 firmware switches the player to MTP/PlaysForSure (`PID_412F` on the reference unit; `PID_4130` is also mapped as MTP, `ctmtp.inf`) and **erases the player's content**.
 
 ## 2. Obfuscated blobs in `PDJ_A02.exe`
 
@@ -67,7 +67,8 @@ File names follow the original blob VA (matching the earlier extraction). Both t
 
 - At `0x03F7FC`: `uint32 BE 0xA9544C20` (magic), `uint32 BE 0x000DAEF8` (896,760 B), followed by 896,760 bytes of data.
 - Entropy is about 7.9998 bits/byte; it does not start with a recognizable zlib/gzip header; a simple XOR with the blob key does not produce text/CIFF.
-- This is the packed/encrypted firmware block processed by the official updater. **Its decryption algorithm has not been identified yet**; the app validates it by length, bounds, and SHA-256, not by content.
+- This is the packed/encrypted firmware block. **Its decryption algorithm has not been identified yet**; the app validates it by length, bounds, and SHA-256, not by content.
+- The WinUSB flash does not need to decrypt `PACK`: it sends the official CIFF payload as a whole (CIFF minus the final two zero bytes, length `0x20543E`, SHA-256 `2e7c715d9456e60d934fea0ef52e1e57dff9d6bf50dc96deb231ac93678de61d`).
 - The CRC32 of the packed data is `0xBC2B7C06`; the CRC32 of the data after the packed header does not match the magic.
 
 ## 4. Validation performed by the app

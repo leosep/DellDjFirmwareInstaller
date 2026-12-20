@@ -20,6 +20,26 @@ public static class WorkspacePaths
     public static string DefaultOriginalPackage => Path.Combine(OfficialDir, "R107735.EXE");
     public static string DefaultLegacyInf => Path.Combine(DriverDir, "ctpdusb2-x86", "ctpdusb2.inf");
     public static string DefaultLegacySys => Path.Combine(DriverDir, "ctpdusb2-x86", "ctpdusb2.sys");
+
+    // x64 WinUSB recovery driver package.
+    public static string WinUsbDriverDir => Path.Combine(DriverDir, "winusb-x64");
+    public static string DefaultWinUsbInf => Path.Combine(WinUsbDriverDir, "delldj_recovery_winusb.inf");
+    public static string DefaultWinUsbCatalog => Path.Combine(WinUsbDriverDir, "delldj_recovery_winusb.cat");
+    public static string DefaultWinUsbRootCert => Path.Combine(WinUsbDriverDir, "delldj_recovery_testroot.cer");
+    public static string DefaultWinUsbSignerCert => Path.Combine(WinUsbDriverDir, "delldj_recovery_signer.cer");
+    public static string DefaultWinUsbInstallScript => Path.Combine(WinUsbDriverDir, "install-winusb.ps1");
+    public static string DefaultWinUsbRemoveScript => Path.Combine(WinUsbDriverDir, "remove-winusb.ps1");
+
+    public static string LogsDir
+    {
+        get
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(local)) local = Path.GetTempPath();
+            return Path.Combine(local, "DellDjFirmwareInstaller", "logs");
+        }
+    }
+
     public static string SelfTestReportPath => Path.Combine(Root, "selftest-report.txt");
 
     private static string FindRoot()

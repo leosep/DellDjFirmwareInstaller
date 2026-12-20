@@ -10,6 +10,6 @@ Write-Host ""
 Write-Host "Published to: $root\dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe"
 Write-Host "Self-test:"
 $log = Join-Path $root "selftest-report.txt"
-$p = Start-Process -FilePath "$root\dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe" -ArgumentList "--selftest","--report",$log -Wait -PassThru -WindowStyle Hidden
+$p = Start-Process -FilePath "$root\dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe" -ArgumentList "--selftest --report `"$log`"" -Wait -PassThru -WindowStyle Hidden
 Write-Host "Self-test exit code: $($p.ExitCode)  (report: $log)"
 if ($p.ExitCode -ne 0) { exit $p.ExitCode }

@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private List<DeviceInfo> _devices = new();
     private FirmwareLoadResult? _firmware;
     private EnvironmentReport? _environment;
+    private bool _busy;
 
     public MainWindow()
     {
@@ -22,12 +23,17 @@ public partial class MainWindow : Window
     {
         Log("Application started.");
         Log($"Project root: {WorkspacePaths.Root}");
-        ElevationBadge.Text = EnvironmentChecks.IsElevated() ? "Running as administrator" : "Not elevated";
-        ElevationBadge.Foreground = (System.Windows.Media.Brush)FindResource(EnvironmentChecks.IsElevated() ? "OkBrush" : "WarnBrush");
+        UpdateElevationBadge();
 
         LoadBundledFirmware();
         RefreshDevices();
         RunChecks();
+    }
+
+    private void UpdateElevationBadge()
+    {
+        ElevationBadge.Text = EnvironmentChecks.IsElevated() ? "Running as administrator" : "Not elevated";
+        ElevationBadge.Foreground = (System.Windows.Media.Brush)FindResource(EnvironmentChecks.IsElevated() ? "OkBrush" : "WarnBrush");
     }
 
     private void Log(string message)
@@ -35,6 +41,8 @@ public partial class MainWindow : Window
         LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\r\n");
         LogBox.ScrollToEnd();
     }
+
+    private void LogFromBackground(string message) => Dispatcher.Invoke(() => Log(message));
 
     // ---------- Firmware ----------
 
@@ -129,9 +137,10 @@ public partial class MainWindow : Window
         DeviceList.ItemsSource = _devices.Select(d => d.SummaryLine).ToList();
 
         var recovery = _devices.FirstOrDefault(d => d.IsRecoveryPid);
+        var mtp = _devices.FirstOrDefault(d => d.IsMtpPid);
         if (_devices.Count == 0)
         {
-            DeviceStatusText.Text = "No Dell/Creative (VID_041E) devices detected. Connect the player in recovery mode.";
+            DeviceStatusText.Text = "No Dell/Creative (VID_041E) devices detected. Connect the player (recovery PID_4126 or MTP PID_412F).";
             DeviceDetailText.Text = "No devices.";
             Log("Detection: no Dell/Creative devices present.");
         }
@@ -139,10 +148,12 @@ public partial class MainWindow : Window
         {
             DeviceStatusText.Text = recovery != null
                 ? $"Detected in recovery mode: {recovery.DisplayName} | {recovery.VidPid} | {recovery.StatusText}"
-                : $"{_devices.Count} Dell/Creative device(s) detected, none in recovery PID.";
-            int idx = recovery != null ? _devices.IndexOf(recovery) : 0;
-            DeviceList.SelectedIndex = idx;
-            Log("Detection: " + string.Join(" || ", _devices.Select(d => $"{d.VidPid} [{d.StatusText}] {d.DisplayName}")));
+                : mtp != null
+                    ? $"Detected in MTP mode: {mtp.DisplayName} | {mtp.VidPid} | {mtp.StatusText}"
+                    : $"{_devices.Count} Dell/Creative device(s) detected, none in recovery PID_4126 or known MTP PID_412F.";
+            var selected = recovery ?? mtp ?? _devices[0];
+            DeviceList.SelectedIndex = _devices.IndexOf(selected);
+            Log("Detection: " + string.Join(" || ", _devices.Select(d => $"{d.VidPid} [{d.StatusText}] {d.DisplayName} (service: {(string.IsNullOrWhiteSpace(d.Service) ? "none" : d.Service)})")));
         }
     }
 
@@ -160,22 +171,20 @@ public partial class MainWindow : Window
 
     private async void BtnProbe_Click(object sender, RoutedEventArgs e)
     {
-        var recovery = _devices.FirstOrDefault(d => d.IsRecoveryPid);
-        if (recovery == null)
-        {
-            MessageBox.Show(this, "There is no device in recovery mode (PID 4126/4111/4127).", "Protocol probe",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
+        if (_busy) return;
         BtnProbe.IsEnabled = false;
-        Log($"Probing recovery interfaces for {recovery.DeviceId} ...");
+        Log("Probing WinUSB recovery interface (read-only; sends no firmware)...");
         try
         {
-            var probe = await Task.Run(RecoveryTransport.ProbeDevice);
+            var probe = await Task.Run(() => RecoveryFlasher.Probe(LogFromBackground));
             Log("Probe: " + probe.Message);
-            MessageBox.Show(this, probe.Message, probe.Success ? "Protocol accessible" : "Protocol not accessible",
+            MessageBox.Show(this, probe.Message, probe.Success ? "Recovery interface answered" : "Probe failed",
                 MessageBoxButton.OK, probe.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            Log("Probe ERROR: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Probe failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -183,12 +192,31 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------- Environment / actions ----------
+    // ---------- Environment / driver ----------
 
     private void RunChecks()
     {
         _environment = EnvironmentChecks.Collect(_firmware?.Inspection.IsValid == true);
         ChecksList.ItemsSource = _environment.Checks.Select(c => c.DisplayLine).ToList();
+        UpdateElevationBadge();
+        if (!_busy)
+        {
+            BtnFlash.IsEnabled = _environment.PayloadValid;
+            BtnProbe.IsEnabled = _environment.WinUsbBound || _environment.RecoveryDevicePresent;
+            BtnRemoveWinUsb.IsEnabled = _environment.WinUsbPackagePresent;
+            BtnInstallWinUsb.IsEnabled = _environment.WinUsbPackagePresent;
+        }
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        BtnFlash.IsEnabled = !busy && _environment?.PayloadValid == true;
+        BtnProbe.IsEnabled = !busy && (_environment?.WinUsbBound == true || _environment?.RecoveryDevicePresent == true);
+        BtnVerifyMtp.IsEnabled = !busy;
+        BtnInstallWinUsb.IsEnabled = !busy && _environment?.WinUsbPackagePresent == true;
+        BtnRemoveWinUsb.IsEnabled = !busy && _environment?.WinUsbPackagePresent == true;
+        BtnRefresh.IsEnabled = !busy;
     }
 
     private void BtnElevate_Click(object sender, RoutedEventArgs e)
@@ -212,53 +240,216 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnInstallDriver_Click(object sender, RoutedEventArgs e)
+    private async void BtnInstallWinUsb_Click(object sender, RoutedEventArgs e)
     {
-        if (Environment.Is64BitOperatingSystem)
+        if (_busy) return;
+        if (!DriverInstaller.WinUsbPackageExists)
         {
-            string msg = "64-bit Windows cannot load ctpdusb2.sys because it is an x86 driver.\n\n" +
-                         "Options:\n" +
-                         "  - Use 32-bit Windows (or a 32-bit VM with USB passthrough) with the official updater.\n" +
-                         "  - Use a signed x64 driver that exposes the same interface.\n\n" +
-                         "Nothing will be installed on this system.";
-            Log("Driver install skipped: x64 system, ctpdusb2.sys is x86.");
-            MessageBox.Show(this, msg, "x86 driver incompatible with Windows x64", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        if (!File.Exists(WorkspacePaths.DefaultLegacyInf) || !File.Exists(WorkspacePaths.DefaultLegacySys))
-        {
-            MessageBox.Show(this, "Driver files are missing from driver\\ctpdusb2-x86.", "Driver not found",
+            MessageBox.Show(this, "WinUSB driver package files are missing from driver\\winusb-x64.", "Driver package not found",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var confirm = MessageBox.Show(this,
-            "pnputil will run elevated (UAC) to install ctpdusb2.inf and bind it to USB\\VID_041e&PID_4126.\n\n" +
-            "Continue?", "Install x86 recovery driver", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "This will request UAC and run driver\\winusb-x64\\install-winusb.ps1 elevated.\n\n" +
+            "It trusts the bundled disposable test certificate (LocalMachine Root / TrustedPublisher) and adds " +
+            "delldj_recovery_winusb.inf with pnputil. The INF binds the inbox winusb.sys to the recovery interface " +
+            "VID_041E&PID_4126. It does NOT write firmware.\n\nContinue?",
+            "Install WinUSB recovery driver (x64)", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
+        SetBusy(true);
+        Log("Launching install-winusb.ps1 elevated...");
         try
         {
-            DriverInstaller.InstallLegacyDriverElevated();
-            Log("pnputil launched elevated. Accept UAC and review the result; then click 'Refresh detection'.");
+            var (exitCode, logPath) = await Task.Run(() => DriverInstaller.RunWinUsbScriptElevated(true));
+            if (exitCode == -1)
+                Log("WinUSB driver install cancelled (UAC declined).");
+            else
+                Log($"WinUSB driver install exit code {exitCode}. Transcript: {logPath}");
+            MessageBox.Show(this,
+                exitCode == 0
+                    ? "WinUSB recovery driver installed.\n\nTranscript: " + logPath
+                    : exitCode == -1
+                        ? "UAC was cancelled. Nothing was installed."
+                        : $"install-winusb.ps1 exited with code {exitCode}. Review the transcript:\n{logPath}",
+                "WinUSB driver install", MessageBoxButton.OK,
+                exitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
-            Log("ERROR launching pnputil: " + ex.Message);
-            MessageBox.Show(this, ex.Message, "Could not install the driver", MessageBoxButton.OK, MessageBoxImage.Error);
+            Log("WinUSB driver install ERROR: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Could not install WinUSB driver", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshDevices();
+            RunChecks();
+        }
+    }
+
+    private async void BtnRemoveWinUsb_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        if (!DriverInstaller.WinUsbPackageExists)
+        {
+            MessageBox.Show(this, "WinUSB driver package files are missing from driver\\winusb-x64.", "Driver package not found",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var confirm = MessageBox.Show(this,
+            "This will request UAC and run driver\\winusb-x64\\remove-winusb.ps1 elevated.\n\n" +
+            "It removes the WinUSB recovery driver package and the bundled test certificates. It does NOT touch the firmware.\n\nContinue?",
+            "Remove WinUSB recovery driver", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true);
+        Log("Launching remove-winusb.ps1 elevated...");
+        try
+        {
+            var (exitCode, logPath) = await Task.Run(() => DriverInstaller.RunWinUsbScriptElevated(false));
+            if (exitCode == -1)
+                Log("WinUSB driver removal cancelled (UAC declined).");
+            else
+                Log($"WinUSB driver removal exit code {exitCode}. Transcript: {logPath}");
+            MessageBox.Show(this,
+                exitCode == 0
+                    ? "WinUSB recovery driver removed.\n\nTranscript: " + logPath
+                    : exitCode == -1
+                        ? "UAC was cancelled. Nothing was changed."
+                        : $"remove-winusb.ps1 exited with code {exitCode}. Review the transcript:\n{logPath}",
+                "WinUSB driver removal", MessageBoxButton.OK,
+                exitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            Log("WinUSB driver removal ERROR: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "Could not remove WinUSB driver", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshDevices();
+            RunChecks();
+        }
+    }
+
+    // ---------- Flash / verify ----------
+
+    private async void BtnFlash_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        RunChecks();
+        if (_environment?.PayloadValid != true)
+        {
+            MessageBox.Show(this,
+                "The flash payload gate failed: the bundled CIFF does not derive the expected payload (length 0x20543E and SHA-256). No USB I/O was performed.",
+                "Payload gate failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var confirm = MessageBox.Show(this,
+            "WARNING - DESTRUCTIVE OPERATION\n\n" +
+            "This writes the official firmware v2.20.07 to the Dell DJ over WinUSB (recovery mode PID_4126).\n" +
+            "It ERASES ALL CONTENT on the player and CANNOT be undone.\n\n" +
+            "Requirements:\n" +
+            "  - Player connected in recovery mode with the WinUSB driver bound.\n" +
+            "  - Do not unplug the player and do not cancel during the write.\n" +
+            "  - A PHYSICAL unplug/replug is required afterwards before MTP verification.\n\n" +
+            "Do you want to flash the player now?",
+            "Flash official firmware (erases player)", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        SetBusy(true);
+        FlashProgress.Value = 0;
+        InstallStatusText.Text = "Flashing... do not unplug the player.";
+        Log("== WINUSB FLASH ==");
+        try
+        {
+            byte[] payload = await Task.Run(() => FirmwarePayload.DeriveFromCiffFile(WorkspacePaths.DefaultCiffPath));
+            Log($"Payload gate OK: {payload.Length:N0} bytes (0x{payload.Length:X}), SHA-256 {FirmwarePayload.ExpectedSha256}.");
+            var result = await Task.Run(() => RecoveryFlasher.Flash(
+                payload,
+                LogFromBackground,
+                fraction => Dispatcher.BeginInvoke(new Action(() => FlashProgress.Value = fraction))));
+
+            Log("RESULT: " + result.Summary);
+            if (result.FirmwareWritten)
+            {
+                FlashProgress.Value = 1;
+                InstallStatusText.Text = "Firmware upload completed (status 00 00). Physically unplug/replug the player, then Verify via MTP.";
+                Log("NEXT: physically unplug and replug the player (direct port, no hub), wait for Windows to enumerate PID_412F, then click 'Verify device via MTP'.");
+                MessageBox.Show(this,
+                    "Firmware upload completed.\n\n" +
+                    "PHYSICALLY unplug the USB cable and plug it back in (direct port, no hub).\n" +
+                    "Wait for Windows to detect the player in MTP mode (PID_412F), then click 'Verify device via MTP'.\n\n" +
+                    "Do NOT reflash. " + result.PostFlashNote,
+                    "Flash finished - replug required", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                InstallStatusText.Text = "Flash did not complete. Review the log and do not reflash blindly.";
+                MessageBox.Show(this, result.Summary + "\n\nReview the log before any retry.",
+                    "Flash failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("Flash ERROR: " + ex.Message);
+            InstallStatusText.Text = "Flash error. Review the log.";
+            MessageBox.Show(this, ex.Message, "Flash error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            SetBusy(false);
+            RefreshDevices();
+            RunChecks();
+        }
+    }
+
+    private async void BtnVerifyMtp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        BtnVerifyMtp.IsEnabled = false;
+        Log("== MTP VERIFICATION ==");
+        try
+        {
+            var result = await Task.Run(() => MtpVerifier.QueryDell(LogFromBackground));
+            Log("RESULT: " + (result.Success ? "OK - " : "FAILED - ") + result.Summary);
+            InstallStatusText.Text = result.Success
+                ? $"MTP verified: firmware {result.FirmwareVersion}."
+                : "MTP verification failed. See the log.";
+            MessageBox.Show(this, result.Summary, result.Success ? "MTP verification OK" : "MTP verification failed",
+                MessageBoxButton.OK, result.Success ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            Log("MTP verification ERROR: " + ex.Message);
+            MessageBox.Show(this, ex.Message, "MTP verification failed", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            BtnVerifyMtp.IsEnabled = !_busy;
         }
     }
 
     private void BtnVerify_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
+        RefreshDevices();
         RunChecks();
         var env = _environment!;
         var recovery = _devices.FirstOrDefault(d => d.IsRecoveryPid);
+        var mtp = _devices.FirstOrDefault(d => d.IsMtpPid);
         var blockers = env.Checks.Where(c => !c.Ok && !c.WarningOnly).Select(c => "- " + c.Name + ": " + c.Detail).ToList();
 
         string summary = $"Recovery device: {(recovery != null ? recovery.DeviceId + " (" + recovery.StatusText + ")" : "not detected")}\n" +
-                         $"Firmware: {(_firmware?.Inspection.IsValid == true ? "valid CIFF (" + _firmware.Inspection.EntryCount + " entries)" : "invalid / not loaded")}\n" +
+                         $"MTP device: {(mtp != null ? mtp.DeviceId + " (" + mtp.DisplayName + ")" : "not detected")}\n" +
+                         $"Flash payload gate: {(env.PayloadValid ? "OK" : "FAILED")}\n" +
+                         $"WinUSB package: {(env.WinUsbPackagePresent ? "present" : "missing")} | bound: {(env.WinUsbBound ? "yes" : "no")}\n" +
+                         $"Firmware CIFF: {(_firmware?.Inspection.IsValid == true ? "valid (" + _firmware.Inspection.EntryCount + " entries)" : "invalid / not loaded")}\n" +
                          $"Administrator: {(env.IsElevated ? "yes" : "no")} | Windows x64: {(env.Is64BitOs ? "yes" : "no")}\n\n" +
                          (blockers.Count == 0
                              ? "No technical blockers."
@@ -280,7 +471,7 @@ public partial class MainWindow : Window
         }
 
         string warning = Environment.Is64BitOperatingSystem
-            ? "\n\nWARNING: this app is running on Windows x64. The official updater is 32-bit and its recovery driver is x86; without 32-bit Windows (or a 32-bit VM) it will not be able to communicate with the player.\n"
+            ? "\n\nWARNING: this app is running on Windows x64. The official updater is 32-bit and its recovery driver is x86; without 32-bit Windows (or a 32-bit VM) it will not be able to communicate with the player. On x64 use the WinUSB flash flow instead.\n"
             : "\n\nConnect the player in recovery mode and follow the official updater instructions.\n";
 
         var confirm = MessageBox.Show(this,

@@ -23,7 +23,7 @@
             <StackPanel>
                 <TextBlock Text="Dell DJ 20 GB Gen 2 - Official Firmware Installer"
                            Foreground="{StaticResource TextBrush}" FontSize="21" FontWeight="Bold" />
-                <TextBlock Text="PlaysForSure firmware v2.20.07 A02 (R107735) - USB recovery VID_041E/PID_4126 - verification and guidance module"
+                <TextBlock Text="PlaysForSure firmware v2.20.07 A02 (R107735) - x64 WinUSB recovery VID_041E/PID_4126 - validated flash and MTP verification"
                            Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -50,10 +50,10 @@
                         <TextBlock Text="1. Device" Style="{StaticResource CardTitle}" />
                         <TextBlock x:Name="DeviceStatusText" Style="{StaticResource Muted}" Margin="0,0,0,8" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Refresh detection" Style="{StaticResource PrimaryButton}" Click="BtnRefresh_Click" />
-                            <Button x:Name="BtnProbe" Content="Probe protocol (read-only)" Style="{StaticResource SecondaryButton}" Click="BtnProbe_Click" />
+                            <Button x:Name="BtnRefresh" Content="Refresh detection" Style="{StaticResource PrimaryButton}" Click="BtnRefresh_Click" />
+                            <Button x:Name="BtnProbe" Content="Probe WinUSB (read-only)" Style="{StaticResource SecondaryButton}" Click="BtnProbe_Click" />
                         </StackPanel>
-                        <ListBox x:Name="DeviceList" Style="{StaticResource ListBoxStyle}" Height="92"
+                        <ListBox x:Name="DeviceList" Style="{StaticResource ListBoxStyle}" Height="80"
                                  SelectionChanged="DeviceList_SelectionChanged" />
                         <TextBlock x:Name="DeviceDetailText" Style="{StaticResource Muted}" Margin="0,8,0,0"
                                    Text="Select a device to see its details." />
@@ -79,27 +79,31 @@
                 <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
                     <StackPanel>
                         <TextBlock Text="3. Environment and Driver" Style="{StaticResource CardTitle}" />
-                        <ListBox x:Name="ChecksList" Style="{StaticResource ListBoxStyle}" Height="182"
+                        <ListBox x:Name="ChecksList" Style="{StaticResource ListBoxStyle}" Height="168"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button x:Name="BtnElevate" Content="Restart as administrator" Style="{StaticResource PrimaryButton}" Click="BtnElevate_Click" />
-                            <Button x:Name="BtnInstallDriver" Content="Install x86 driver (32-bit Windows only)" Style="{StaticResource SecondaryButton}" Click="BtnInstallDriver_Click" />
-                        </StackPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="BtnElevate" Content="Restart as administrator" Style="{StaticResource SecondaryButton}" Click="BtnElevate_Click" />
+                            <Button x:Name="BtnInstallWinUsb" Content="Install WinUSB driver (x64)" Style="{StaticResource PrimaryButton}" Click="BtnInstallWinUsb_Click" />
+                            <Button x:Name="BtnRemoveWinUsb" Content="Remove WinUSB driver" Style="{StaticResource SecondaryButton}" Click="BtnRemoveWinUsb_Click" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 4. Installation -->
                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="4. Installation and Verification" Style="{StaticResource CardTitle}" />
-                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,8"
-                                   Text="This application validates the firmware, detects the device and prepares the driver. Firmware writing is NOT triggered automatically: the full command sequence has not yet been validated against the player. The safe path is to use the official Dell updater with the x86 driver on 32-bit Windows (or a 32-bit VM with USB passthrough)." />
+                        <TextBlock Text="4. Flash and Verification" Style="{StaticResource CardTitle}" />
+                        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6"
+                                   Text="The WinUSB flash sequence is validated on hardware: 9 chunks, upload status 00 00, then a PHYSICAL unplug/replug and MTP verification (firmware 2.20.07_0.00.11). Flashing ERASES ALL PLAYER CONTENT. Nothing is sent without explicit confirmation." />
+                        <ProgressBar x:Name="FlashProgress" Style="{StaticResource ProgressBarStyle}" Minimum="0" Maximum="1" Value="0" />
                         <WrapPanel>
-                            <Button Content="Verify readiness" Style="{StaticResource PrimaryButton}" Click="BtnVerify_Click" />
-                            <Button x:Name="BtnOpenUpdater" Content="Open official Dell updater" Style="{StaticResource SecondaryButton}" Click="BtnOpenUpdater_Click" />
+                            <Button x:Name="BtnFlash" Content="Flash official firmware (ERASES PLAYER)" Style="{StaticResource DangerButton}" Click="BtnFlash_Click" />
+                            <Button x:Name="BtnVerifyMtp" Content="Verify device via MTP" Style="{StaticResource PrimaryButton}" Click="BtnVerifyMtp_Click" />
+                            <Button x:Name="BtnVerify" Content="Verify readiness" Style="{StaticResource SecondaryButton}" Click="BtnVerify_Click" />
+                            <Button x:Name="BtnOpenUpdater" Content="Official Dell updater (32-bit Windows)" Style="{StaticResource SecondaryButton}" Click="BtnOpenUpdater_Click" />
                         </WrapPanel>
                         <TextBlock x:Name="InstallStatusText" Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                   Text="See docs/STATUS.md and docs/DRIVER_AND_EXECUTION.md for the full plan and rollback." />
+                                   Text="Flash payload gate, driver package and hardware validation details are in docs/STATUS.md and docs/TESTS.md." />
                     </StackPanel>
                 </Border>
             </Grid>

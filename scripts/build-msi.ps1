@@ -2,7 +2,7 @@
 #   1. Publishes the app as a single self-contained executable (win-x64).
 #   2. Prepares installer\stage with app + firmware + driver + docs.
 #   3. Generates installer\generated\Harvest.wxs with components for every file.
-#   4. Builds dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi
+#   4. Builds dist\installer\DellDjFirmwareInstaller-1.1.0-x64.msi
 #
 # Requirements: .NET 9 SDK and WiX 6 (dotnet tool install --global wix).
 param(
@@ -42,9 +42,10 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
 Write-Host "== Preparing stage =="
 Copy-Item (Join-Path $publishDir "*") $stage -Recurse -Force
-New-Item -ItemType Directory -Force -Path (Join-Path $stage "firmware\official"), (Join-Path $stage "driver\ctpdusb2-x86"), (Join-Path $stage "docs") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $stage "firmware\official"), (Join-Path $stage "driver\ctpdusb2-x86"), (Join-Path $stage "driver\winusb-x64"), (Join-Path $stage "docs") | Out-Null
 Copy-Item (Join-Path $root "firmware\official\*") (Join-Path $stage "firmware\official") -Force
 Copy-Item (Join-Path $root "driver\ctpdusb2-x86\*") (Join-Path $stage "driver\ctpdusb2-x86") -Force
+Copy-Item (Join-Path $root "driver\winusb-x64\*") (Join-Path $stage "driver\winusb-x64") -Force
 Copy-Item (Join-Path $root "docs\*") (Join-Path $stage "docs") -Force
 Copy-Item (Join-Path $root "README.md") $stage -Force
 Copy-Item (Join-Path $root "docs\ROLLBACK.md") (Join-Path $stage "ROLLBACK.txt") -Force
@@ -131,7 +132,7 @@ Write-Host "  Files in installer: $($files.Count) (manifest: $harvestPath)"
 # ---- Build MSI ----
 $outDir = Join-Path $root "dist\installer"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$msiPath = Join-Path $outDir "DellDjFirmwareInstaller-1.0.0-x64.msi"
+$msiPath = Join-Path $outDir "DellDjFirmwareInstaller-1.1.0-x64.msi"
 if (Test-Path $msiPath) { Remove-Item $msiPath -Force }
 
 Write-Host "== Building MSI with WiX =="

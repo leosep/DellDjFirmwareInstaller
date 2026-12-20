@@ -1,41 +1,39 @@
 # Precautions and rollback
 
-## Starting state
+## Reference player state (2026-12-19)
 
-The player is in **recovery mode** (`USB\VID_041E&PID_4126`), has no driver (Code 28), and **has not been flashed** by this app. The official firmware and documentation are preserved in the project.
+The reference Dell DJ 20 GB Gen 2 was flashed on 2026-12-19 from recovery mode (`USB\VID_041E&PID_4126`, no driver / Code 28) over WinUSB. After a physical unplug/replug it booted **MTP mode** (`USB\VID_041E&PID_412F`, class WPD, service `WUDFWpdMtp`) and reports firmware **`2.20.07_0.00.11`**. The firmware update **erases all content** on the player.
 
-## Before flashing (in the 32-bit VM)
+## Before flashing any player
 
-1. **VM snapshot** before installing the driver or running the updater.
-2. **Charged battery** and/or stable USB power; do not use an underpowered hub.
-3. **Back up** your music if the player is still accessible. Firmware v2.20.07 **erases the content**.
-4. Close Explorer, WMP, Musicmatch, and any app that could open the device.
-5. Do not run the updater on Windows x64: there is no recovery driver and it cannot communicate.
-6. Do not interrupt the process, do not disconnect the cable, do not shut down the VM, and do not cancel the updater during the write.
+1. **Back up** your music if the player is still accessible. Firmware v2.20.07 **erases the content**.
+2. **Charged battery** and stable USB power; use a direct USB port, not an underpowered hub.
+3. Close Explorer, Windows Media Player, Musicmatch, and any other app that could open the player.
+4. Install the x64 WinUSB recovery driver with the player in recovery mode (`Install WinUSB driver (x64)` or `install-winusb.ps1` elevated). The app's payload gate must show **OK** (`0x20543E`, SHA-256 `2e7c715d...78de61d`).
+5. Do **not** disconnect the cable, do not unplug the player, do not let the PC sleep, and do not cancel during the write. There is no cancellation.
+6. Do not use the official `PDJ_A02.exe` updater on Windows x64 expecting it to work - its x86 recovery driver cannot load.
+
+## After the upload finishes
+
+- **Physically unplug and replug the USB cable** (direct port, no hub) and wait for Windows to enumerate the player in MTP mode (`PID_412F`, or `PID_4130` on some units).
+- Do **not** reflash because the post-flash status is `00 02` or the final close timed out; both are expected on the reference unit.
+- Verify with **Verify device via MTP** (`--verify-mtp`). Success requires firmware prefix `2.20.07` (reference: `2.20.07_0.00.11`).
 
 ## If the process fails or is interrupted
 
-- **Do not panic and do not repeat blindly.** Recovery mode (`PID_4126`) is precisely the player's safety net: if the write does not finish, the player will normally stay in or return to recovery mode.
-- Unplug and replug the USB device inside the VM, verify that it reappears as `Dell DJ` with `PID_4126`, and run the **same official updater** again on 32-bit Windows.
-- If the VM hung, restore it from the snapshot, reconnect the USB device, and try again.
-- If the device appears with a PID other than `4126`/`4130`, **stop** and record: hardware ID, PID, revision, Device Manager problem code, and a USB capture if possible. Do not try third-party utilities blindly.
+- **Do not panic and do not repeat blindly.** Recovery mode (`PID_4126`) is the player's safety net: if the write does not finish, the player will normally stay in or return to recovery mode.
+- Unplug and replug the player, run **Refresh detection** / `--detect`, and check the device mode and driver state. If it is back in recovery mode with WinUSB bound, you may probe read-only (`--probe`) before deciding whether to retry the flash.
+- If the player appears with a PID other than `4126`, `412F` or `4130`, **stop** and record: hardware ID, PID, revision, Device Manager problem code, and the log in `%LOCALAPPDATA%\DellDjFirmwareInstaller\logs\`. Do not try third-party utilities blindly.
+- A partial upload may leave the player in recovery/DFU mode; in that case the validated flash can be retried from recovery mode once the device state is understood.
+- Fallback path: a **32-bit Windows VM** with the official x86 driver `ctpdusb2-x86` and `R107735.EXE` / `PDJ_A02.exe` (see `DRIVER_AND_EXECUTION.md`).
 
-## After a successful flash
+## Rollback of driver and app
 
-- It should appear as `VID_041E&PID_4130` (MTP/PlaysForSure) in the VM.
-- Release the USB device from the VM so the host sees it. On Windows 10 x64 it usually works with the built-in MTP driver; if not, `ctmtp.inf` can be extracted from the updater (blob `blob_5cccc0.bin`) or you can install the matching Dell software.
-- Verify the firmware version from Dell software or on the player itself.
+- **WinUSB driver:** click **Remove WinUSB driver** in the app (runs `driver\winusb-x64\remove-winusb.ps1` elevated) or run the script elevated. It removes `delldj_recovery_winusb.inf` and the bundled test certificates. It does not touch the player's firmware.
+- **MSI:** uninstall "Dell DJ Gen 2 Firmware Installer" from Apps & features.
+- **Firmware:** there is no downgrade provided by this project; only the validated official v2.20.07 payload is accepted. Do not flash a different image.
+- **Not touched:** `driver\ctpdusb2-x86\` and `firmware\official\` remain the preserved official recovery materials.
 
 ## If the player ends up in an unusual state
 
-- The recovery firmware cannot be rebuilt from the current files if the bootloader were damaged; that is why you **must not flash with unverified sequences**.
-- To move forward with the app on x64, a signed x64 driver and a sequence validated with a USB capture would be needed (see `DRIVER_AND_EXECUTION.md`). In the meantime, the only known safe path is the official updater on 32-bit Windows.
-- Always keep `firmware\official\R107735.EXE`, `PDJ_A02.exe`, `Dell_DJ_Gen2_v2.20.07.ciff`, and `driver\ctpdusb2-x86\`; they are the recovery materials.
-
-## Rollback of this app
-
-The app does not write firmware and does not modify drivers on Windows x64. If you want to undo changes:
-
-- **VM:** restore the previous snapshot.
-- **Driver on 32-bit Windows:** Device Manager > uninstall `Dell DJ` with "Delete the driver software for this device" checked, or `pnputil /delete-driver ctpdusb2.inf /uninstall`.
-- **Project files:** all live under `C:\Dev\Dell DJ 20gb Gen 2\`; nothing outside was touched except the temporary downloads/extractions from the analysis session.
+The recovery firmware cannot be rebuilt from the current files if the bootloader were damaged; that is why the app enforces the hard payload gate and explicit confirmation. Always keep `firmware\official\R107735.EXE`, `PDJ_A02.exe`, `Dell_DJ_Gen2_v2.20.07.ciff`, `driver\ctpdusb2-x86\` and `driver\winusb-x64\`.
