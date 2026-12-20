@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Dell DJ Gen 2 - Firmware Installer"
-        Width="1180" Height="840" MinWidth="980" MinHeight="660"
+        Width="1180" Height="800" MinWidth="900" MinHeight="560"
         Background="{StaticResource BgBrush}"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         Icon="Assets/app.ico"
         Loaded="Window_Loaded">
     <Grid Margin="18">
@@ -28,7 +28,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <TextBlock x:Name="ElevationBadge" Text="" Foreground="{StaticResource WarnBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button Content="Open documentation" Style="{StaticResource SecondaryButton}" Click="BtnOpenDocs_Click" Margin="0" />
+                <Button x:Name="BtnOpenDocs" Content="Open documentation" Style="{StaticResource SecondaryButton}" Click="BtnOpenDocs_Click" Margin="0" />
             </StackPanel>
         </Grid>
 
@@ -65,7 +65,7 @@
                     <StackPanel>
                         <TextBlock Text="2. Official Firmware" Style="{StaticResource CardTitle}" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Load bundled firmware" Style="{StaticResource PrimaryButton}" Click="BtnLoadBundled_Click" />
+                            <Button x:Name="BtnLoadBundled" Content="Load bundled firmware" Style="{StaticResource PrimaryButton}" Click="BtnLoadBundled_Click" />
                             <Button x:Name="BtnBrowseUpdater" Content="Browse updater (.exe)..." Style="{StaticResource SecondaryButton}" Click="BtnBrowseUpdater_Click" />
                         </StackPanel>
                         <TextBlock x:Name="FirmwareSummaryText" Style="{StaticResource Body}" Margin="0,2,0,8"

@@ -17,6 +17,23 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToWorkArea();
+    }
+
+    private void FitToWorkArea()
+    {
+        var area = SystemParameters.WorkArea;
+        if (area.Width <= 0 || area.Height <= 0) return;
+
+        const double margin = 24;
+        MinWidth = Math.Min(MinWidth, Math.Max(320, area.Width));
+        MinHeight = Math.Min(MinHeight, Math.Max(240, area.Height));
+        MaxWidth = Math.Max(MinWidth, area.Width);
+        MaxHeight = Math.Max(MinHeight, area.Height);
+        Width = Math.Min(Width, Math.Max(MinWidth, area.Width - margin));
+        Height = Math.Min(Height, Math.Max(MinHeight, area.Height - margin));
+        Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
+        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -64,6 +81,7 @@ public partial class MainWindow : Window
 
     private async void BtnBrowseUpdater_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
         var dlg = new OpenFileDialog
         {
             Title = "Select the official updater (PDJ_A02.exe or R107735.EXE)",
@@ -72,7 +90,7 @@ public partial class MainWindow : Window
         };
         if (dlg.ShowDialog(this) != true) return;
 
-        BtnBrowseUpdater.IsEnabled = false;
+        SetBusy(true);
         try
         {
             Log($"Extracting blobs from {dlg.FileName} ...");
@@ -90,12 +108,14 @@ public partial class MainWindow : Window
         }
         finally
         {
-            BtnBrowseUpdater.IsEnabled = true;
+            SetBusy(false);
+            RunChecks();
         }
     }
 
     private void BtnLoadBundled_Click(object sender, RoutedEventArgs e)
     {
+        if (_busy) return;
         LoadBundledFirmware();
         RunChecks();
     }
@@ -172,7 +192,7 @@ public partial class MainWindow : Window
     private async void BtnProbe_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
-        BtnProbe.IsEnabled = false;
+        SetBusy(true);
         Log("Probing WinUSB recovery interface (read-only; sends no firmware)...");
         try
         {
@@ -188,7 +208,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            BtnProbe.IsEnabled = true;
+            SetBusy(false);
         }
     }
 
@@ -217,6 +237,12 @@ public partial class MainWindow : Window
         BtnInstallWinUsb.IsEnabled = !busy && _environment?.WinUsbPackagePresent == true;
         BtnRemoveWinUsb.IsEnabled = !busy && _environment?.WinUsbPackagePresent == true;
         BtnRefresh.IsEnabled = !busy;
+        BtnLoadBundled.IsEnabled = !busy;
+        BtnBrowseUpdater.IsEnabled = !busy;
+        BtnVerify.IsEnabled = !busy;
+        BtnElevate.IsEnabled = !busy;
+        BtnOpenUpdater.IsEnabled = !busy;
+        BtnOpenDocs.IsEnabled = !busy;
     }
 
     private void BtnElevate_Click(object sender, RoutedEventArgs e)
@@ -412,7 +438,7 @@ public partial class MainWindow : Window
     private async void BtnVerifyMtp_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
-        BtnVerifyMtp.IsEnabled = false;
+        SetBusy(true);
         Log("== MTP VERIFICATION ==");
         try
         {
@@ -431,7 +457,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            BtnVerifyMtp.IsEnabled = !_busy;
+            SetBusy(false);
         }
     }
 

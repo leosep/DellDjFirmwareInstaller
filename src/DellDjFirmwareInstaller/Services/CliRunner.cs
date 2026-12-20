@@ -31,36 +31,49 @@ public static class CliRunner
         string? reportPath = GetOption(args, "--report") ?? GetOption(args, "--out");
         try
         {
-            if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))
+            if (HasFlag(args, "--help") || HasFlag(args, "-h") || HasFlag(args, "/?"))
             {
                 string help = BuildHelp();
-                WriteReport(reportPath ?? WorkspacePaths.SelfTestReportPath, help);
+                if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, help);
                 Console.WriteLine(help);
                 return 0;
             }
 
-            if (args.Contains("--extract"))
+            if (HasFlag(args, "--extract"))
             {
-                int i = Array.IndexOf(args, "--extract");
+                int i = IndexOfFlag(args, "--extract");
                 if (i + 2 >= args.Length) throw new ArgumentException("Usage: --extract <PDJ_A02.exe> <output_folder>");
                 return RunExtract(args[i + 1], args[i + 2]);
             }
 
-            if (args.Contains("--inspect"))
+            if (HasFlag(args, "--inspect"))
             {
-                int i = Array.IndexOf(args, "--inspect");
+                int i = IndexOfFlag(args, "--inspect");
                 if (i + 1 >= args.Length) throw new ArgumentException("Usage: --inspect <file.ciff> [--out path]");
-                var result = FirmwareLoader.LoadFromCiff(args[i + 1]);
-                string text = ReportFormatter.InspectionToText(result.Inspection);
-                if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
-                Console.WriteLine(text);
-                return result.Inspection.IsValid ? 0 : 2;
+                string inspectPath = args[i + 1];
+                try
+                {
+                    var result = FirmwareLoader.LoadFromCiff(inspectPath);
+                    string text = ReportFormatter.InspectionToText(result.Inspection);
+                    if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
+                    Console.WriteLine(text);
+                    return result.Inspection.IsValid ? 0 : 2;
+                }
+                catch (Exception ex)
+                {
+                    string failure = $"INSPECTION FAILED: {inspectPath}: {ex.Message}";
+                    if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, failure);
+                    Console.Error.WriteLine(failure);
+                    return 2;
+                }
             }
 
-            if (args.Contains("--detect"))
+            if (HasFlag(args, "--detect"))
             {
+                bool firmwareValid = false;
+                try { firmwareValid = FirmwareLoader.LoadBundled().Inspection.IsValid; } catch { /* reported by the environment check */ }
                 var devices = DeviceDetector.DetectDellUsbDevices();
-                var env = EnvironmentChecks.Collect(false);
+                var env = EnvironmentChecks.Collect(firmwareValid);
                 string text = "== ENVIRONMENT ==\n" + ReportFormatter.EnvironmentToText(env) +
                               "\n\n== DELL/CREATIVE DEVICES ==\n" + ReportFormatter.DevicesToText(devices);
                 if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
@@ -68,9 +81,9 @@ public static class CliRunner
                 return 0;
             }
 
-            if (args.Contains("--probe")) return RunProbe(reportPath);
-            if (args.Contains("--verify-mtp")) return RunVerifyMtp(reportPath);
-            if (args.Contains("--flash")) return RunFlash(args, reportPath);
+            if (HasFlag(args, "--probe")) return RunProbe(reportPath);
+            if (HasFlag(args, "--verify-mtp")) return RunVerifyMtp(reportPath);
+            if (HasFlag(args, "--flash")) return RunFlash(args, reportPath);
 
             // --selftest (default)
             return RunSelfTest(reportPath ?? WorkspacePaths.SelfTestReportPath);
@@ -78,7 +91,8 @@ public static class CliRunner
         catch (Exception ex)
         {
             string text = "EXECUTION ERROR: " + ex;
-            WriteReport(reportPath ?? WorkspacePaths.SelfTestReportPath, text);
+            if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
+            else if (HasFlag(args, "--selftest")) WriteReport(WorkspacePaths.SelfTestReportPath, text);
             Console.Error.WriteLine(text);
             return 1;
         }
@@ -125,14 +139,13 @@ public static class CliRunner
 
     private static int RunFlash(string[] args, string? reportPath)
     {
-        if (!args.Contains("--confirm-erase", StringComparer.OrdinalIgnoreCase))
+        if (!HasFlag(args, "--confirm-erase"))
         {
             const string warning =
-                "ADVERTENCIA / WARNING\n" +
-                "Este comando escribe el firmware oficial en el Dell DJ y BORRA TODO EL CONTENIDO del reproductor.\n" +
+                "WARNING\n" +
                 "This command writes the official firmware to the Dell DJ and ERASES ALL CONTENT on the player.\n" +
-                "No se realizo ningun acceso USB. / No USB I/O was performed.\n" +
-                "Para continuar, vuelva a ejecutar con --confirm-erase. / Re-run with --confirm-erase to continue.\n";
+                "No USB I/O was performed.\n" +
+                "Re-run with --confirm-erase to continue.\n";
             if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, warning);
             Console.WriteLine(warning);
             return 2;
@@ -162,7 +175,6 @@ public static class CliRunner
         Log("RESULT: " + result.Summary);
         if (result.FirmwareWritten)
         {
-            Log("NEXT / SIGUIENTE: desenchufe y vuelva a enchufar fisicamente el reproductor (puerto directo, sin hub), espere a que Windows lo detecte y ejecute --verify-mtp.");
             Log("NEXT: PHYSICALLY unplug and replug the player (direct port, no hub), wait for Windows to enumerate it, then run --verify-mtp.");
         }
         if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, string.Join(Environment.NewLine, lines));
@@ -383,9 +395,15 @@ public static class CliRunner
         }
     }
 
+    private static bool HasFlag(string[] args, string flag) =>
+        args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
+    private static int IndexOfFlag(string[] args, string flag) =>
+        Array.FindIndex(args, a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
     private static string? GetOption(string[] args, string name)
     {
-        int i = Array.IndexOf(args, name);
+        int i = IndexOfFlag(args, name);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 }
