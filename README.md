@@ -13,6 +13,12 @@ Incluye:
 
 > **Estado importante (léase antes de conectar el reproductor):** el reproductor **no se ha flasheado**. El firmware está validado estructuralmente y la capa de transporte está portada, pero **la secuencia completa de comandos de flasheo no se ha validado contra hardware** y el driver oficial `ctpdusb2.sys` es **x86**, por lo que **Windows x64 no puede cargarlo**. La aplicación no dispara el flasheo automáticamente: valida, prepara y abre el actualizador oficial de Dell. El camino seguro actual es un **Windows de 32 bits (o una VM de 32 bits con passthrough USB)**. Detalles en `docs\ESTADO.md` y `docs\DRIVER_Y_EJECUCION.md`.
 
+## Descarga directa (release v1.0.0)
+
+- **Instalador MSI x64:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-x64.msi (57,22 MB) — SHA-256 `7d79a60ae7ec9926854db2153c4b4398eda26d6fdda3a830139aba7ae9a298ff`.
+- **Sumas de verificación:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-SHA256SUMS.txt
+- **Release:** https://github.com/leosep/DellDjFirmwareInstaller/releases/tag/v1.0.0
+
 ## Inicio rápido
 
 ```powershell
