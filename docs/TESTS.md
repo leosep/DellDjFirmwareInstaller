@@ -76,9 +76,9 @@ The output of `--inspect` and `--detect` is saved to the file given with `--out`
 ## 3b. MSI installer, icon, and deployment test
 
 - `tools\make-icon.ps1` generated `assets\app.ico` (7 sizes: 16, 24, 32, 48, 64, 128, 256 px; 26,819 B) and `assets\app-256.png`. The `.csproj` uses `ApplicationIcon` and the window uses `Icon="Assets/app.ico"`; the published `.exe` exposes the icon (verified with `Icon.ExtractAssociatedIcon`).
-- `scripts\build-msi.ps1` generated `dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi` (about 57 MB; SHA-256 recorded in the release checksums).
+- `scripts\build-msi.ps1` generated `dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi` (57.22 MB, SHA-256 `1de4f38c3089aeb7e1e3b1723308f77303018ac6f82d4d316f4cd948d8003cfa`).
 - `wix msi validate` on the MSI: **no errors or warnings (exit code 0)**.
-- **Release v1.0.0 published manually through the GitHub API (no CI/CD and no `gh`):** https://github.com/leosep/DellDjFirmwareInstaller/releases/tag/v1.0.0 with the MSI (59,998,208 B) and `DellDjFirmwareInstaller-1.0.0-SHA256SUMS.txt`. Public download verified: downloaded SHA-256 matched the local file.
+- **Release v1.0.0 published manually through the GitHub API (no CI/CD and no `gh`):** https://github.com/leosep/DellDjFirmwareInstaller/releases/tag/v1.0.0 with the MSI (60,002,304 B) and `DellDjFirmwareInstaller-1.0.0-SHA256SUMS.txt`. Public download verified: downloaded SHA-256 `1de4f38c3089aeb7e1e3b1723308f77303018ac6f82d4d316f4cd948d8003cfa`, identical to the local file.
 - Administrative extraction (`msiexec /a ... TARGETDIR=... /qn`): **exit code 0**; contains `DellDjFirmwareInstaller.exe` (62,880,909 B, self-contained), `README.md`, `ROLLBACK.txt`, the 6 documents in `docs\`, the 4 files in `driver\ctpdusb2-x86\`, and the 3 files in `firmware\official\` (16 files; the MSI also copies itself during administrative extraction).
 - Self-test with the `.exe` extracted from the MSI and working directory set to the installed folder: **exit code 0**, structural validation OK, and SHA-256 match for the extracted CIFF.
 
