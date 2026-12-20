@@ -6,6 +6,6 @@ if exist "%EXE%" (
   start "" "%EXE%" %*
   exit /b 0
 )
-echo No se encontro la version publicada en dist\. Compilando y ejecutando con dotnet...
+echo Published build not found in dist\. Building and running with dotnet...
 dotnet run --project "%ROOT%src\DellDjFirmwareInstaller\DellDjFirmwareInstaller.csproj" -c Release -- %*
 exit /b %ERRORLEVEL%

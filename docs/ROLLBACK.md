@@ -1,41 +1,41 @@
-# Precauciones y rollback
+# Precautions and rollback
 
-## Estado de partida
+## Starting state
 
-El reproductor está en **modo recuperación** (`USB\VID_041E&PID_4126`), sin driver (Código 28) y **no se ha flasheado** desde esta app. El firmware oficial y la documentación están preservados en el proyecto.
+The player is in **recovery mode** (`USB\VID_041E&PID_4126`), has no driver (Code 28), and **has not been flashed** by this app. The official firmware and documentation are preserved in the project.
 
-## Antes de flashear (en la VM de 32 bits)
+## Before flashing (in the 32-bit VM)
 
-1. **Instantánea de la VM** antes de instalar el driver o ejecutar el actualizador.
-2. **Batería cargada** y/o alimentación USB estable; no use un hub con poca alimentación.
-3. **Copia de seguridad** de la música si el reproductor aún es accesible. El firmware v2.20.07 **borra el contenido**.
-4. Cierre Explorador, WMP, Musicmatch y cualquier app que pueda abrir el dispositivo.
-5. No ejecute el actualizador en Windows x64: no hay driver de recuperación y no podrá comunicarse.
-6. No interrumpa el proceso, no desconecte el cable, no apague la VM y no cancele el actualizador durante la escritura.
+1. **VM snapshot** before installing the driver or running the updater.
+2. **Charged battery** and/or stable USB power; do not use an underpowered hub.
+3. **Back up** your music if the player is still accessible. Firmware v2.20.07 **erases the content**.
+4. Close Explorer, WMP, Musicmatch, and any app that could open the device.
+5. Do not run the updater on Windows x64: there is no recovery driver and it cannot communicate.
+6. Do not interrupt the process, do not disconnect the cable, do not shut down the VM, and do not cancel the updater during the write.
 
-## Si el proceso falla o se interrumpe
+## If the process fails or is interrupted
 
-- **No entre en pánico ni repita a ciegas.** El modo recuperación (`PID_4126`) es precisamente la red de seguridad del reproductor: si la escritura no termina, lo normal es que siga/regrese a recuperación.
-- Desconecte y reconecte el USB dentro de la VM, compruebe que vuelve a aparecer como `Dell DJ` con `PID_4126` y vuelva a ejecutar el **mismo actualizador oficial** en el Windows de 32 bits.
-- Si la VM se colgó, restáurela desde la instantánea, reconecte el USB y reintente.
-- Si el dispositivo aparece con otro PID distinto de `4126`/`4130`, **deténgase** y anote: ID de hardware, PID, revisión, código de problema del Administrador de dispositivos y captura USB si es posible. No pruebe utilidades de terceros a ciegas.
+- **Do not panic and do not repeat blindly.** Recovery mode (`PID_4126`) is precisely the player's safety net: if the write does not finish, the player will normally stay in or return to recovery mode.
+- Unplug and replug the USB device inside the VM, verify that it reappears as `Dell DJ` with `PID_4126`, and run the **same official updater** again on 32-bit Windows.
+- If the VM hung, restore it from the snapshot, reconnect the USB device, and try again.
+- If the device appears with a PID other than `4126`/`4130`, **stop** and record: hardware ID, PID, revision, Device Manager problem code, and a USB capture if possible. Do not try third-party utilities blindly.
 
-## Después de un flasheo correcto
+## After a successful flash
 
-- Debe aparecer como `VID_041E&PID_4130` (MTP/PlaysForSure) en la VM.
-- Libere el USB de la VM para que el host lo vea. En Windows 10 x64 suele funcionar con el driver MTP integrado; si no, el `ctmtp.inf` se puede extraer del actualizador (blob `blob_5cccc0.bin`) o instalar el software Dell correspondiente.
-- Verifique la versión de firmware desde el software de Dell o el propio reproductor.
+- It should appear as `VID_041E&PID_4130` (MTP/PlaysForSure) in the VM.
+- Release the USB device from the VM so the host sees it. On Windows 10 x64 it usually works with the built-in MTP driver; if not, `ctmtp.inf` can be extracted from the updater (blob `blob_5cccc0.bin`) or you can install the matching Dell software.
+- Verify the firmware version from Dell software or on the player itself.
 
-## Si el reproductor queda en un estado raro
+## If the player ends up in an unusual state
 
-- El firmware de recuperación no se puede reconstruir con los archivos actuales si el bootloader resultara dañado; por eso **no se debe flashear con secuencias no verificadas**.
-- Para avanzar con la app en x64 haría falta un driver x64 firmado y una secuencia validada con captura USB (ver `DRIVER_Y_EJECUCION.md`). Mientras tanto, el único camino conocido y seguro es el actualizador oficial en Windows de 32 bits.
-- Guarde siempre `firmware\official\R107735.EXE`, `PDJ_A02.exe`, `Dell_DJ_Gen2_v2.20.07.ciff` y `driver\ctpdusb2-x86\`; son los materiales de recuperación.
+- The recovery firmware cannot be rebuilt from the current files if the bootloader were damaged; that is why you **must not flash with unverified sequences**.
+- To move forward with the app on x64, a signed x64 driver and a sequence validated with a USB capture would be needed (see `DRIVER_AND_EXECUTION.md`). In the meantime, the only known safe path is the official updater on 32-bit Windows.
+- Always keep `firmware\official\R107735.EXE`, `PDJ_A02.exe`, `Dell_DJ_Gen2_v2.20.07.ciff`, and `driver\ctpdusb2-x86\`; they are the recovery materials.
 
-## Rollback de esta app
+## Rollback of this app
 
-La app no escribe firmware ni modifica drivers en Windows x64. Si desea deshacer cambios:
+The app does not write firmware and does not modify drivers on Windows x64. If you want to undo changes:
 
-- **VM:** restaure la instantánea previa.
-- **Driver en Windows 32 bits:** Administrador de dispositivos → desinstalar `Dell DJ` marcando "eliminar software del controlador", o `pnputil /delete-driver ctpdusb2.inf /uninstall`.
-- **Archivos del proyecto:** están todos bajo `C:\Dev\Dell DJ 20gb Gen 2\`; no se tocó nada fuera salvo las descargas/extracciones temporales de la sesión de análisis.
+- **VM:** restore the previous snapshot.
+- **Driver on 32-bit Windows:** Device Manager > uninstall `Dell DJ` with "Delete the driver software for this device" checked, or `pnputil /delete-driver ctpdusb2.inf /uninstall`.
+- **Project files:** all live under `C:\Dev\Dell DJ 20gb Gen 2\`; nothing outside was touched except the temporary downloads/extractions from the analysis session.

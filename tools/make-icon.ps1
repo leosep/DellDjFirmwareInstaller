@@ -1,5 +1,5 @@
-# Genera el icono de la aplicacion (multi-resolucion, PNG dentro de ICO).
-# Requiere Windows PowerShell 5.1+ (System.Drawing). Salida:
+# Generates the application icon (multi-resolution, PNG inside ICO).
+# Requires Windows PowerShell 5.1+ (System.Drawing). Output:
 #   src\DellDjFirmwareInstaller\Assets\app.ico
 #   assets\app.ico
 #   assets\app-256.png
@@ -39,12 +39,12 @@ function New-IconBitmap([int]$s) {
     $g.FillPath($bg, $path)
     $bg.Dispose()
 
-    # Borde interior sutil
+    # Subtle inner border
     $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(70, 160, 200, 255), [Math]::Max(1.0, $s * 0.012))
     $g.DrawPath($pen, $path)
     $pen.Dispose()
 
-    # Monograma DJ
+    # DJ monogram
     $fontSize = [float]($s * 0.43)
     $font = New-Object System.Drawing.Font("Segoe UI", $fontSize, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
     $sf = New-Object System.Drawing.StringFormat
@@ -55,7 +55,7 @@ function New-IconBitmap([int]$s) {
     $g.DrawString("DJ", $font, $white, $textRect, $sf)
     $white.Dispose(); $font.Dispose(); $sf.Dispose()
 
-    # Barras de ecualizacion en la parte inferior (solo tamanos >= 24)
+    # Equalizer bars at the bottom (sizes >= 24 only)
     if ($s -ge 24) {
         $heights = @(0.045, 0.075, 0.055, 0.09, 0.06)
         $barW = [float]($s * 0.055)
@@ -100,7 +100,7 @@ foreach ($s in $sizes) {
     $bmp.Dispose()
 }
 
-# Contenedor ICO: cabecera + entradas + PNGs
+# ICO container: header + entries + PNGs
 $ico = New-Object System.IO.MemoryStream
 $bw = New-Object System.IO.BinaryWriter($ico)
 $bw.Write([UInt16]0)
@@ -128,4 +128,4 @@ $icoA = Join-Path $appAssets "app.ico"
 $icoB = Join-Path $assets "app.ico"
 [System.IO.File]::WriteAllBytes($icoA, $icoBytes)
 [System.IO.File]::WriteAllBytes($icoB, $icoBytes)
-Write-Host "Icono generado: $icoA ($($icoBytes.Length) bytes, $($pngs.Count) tamanos)"
+Write-Host "Icon generated: $icoA ($($icoBytes.Length) bytes, $($pngs.Count) sizes)"

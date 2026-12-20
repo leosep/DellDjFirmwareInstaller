@@ -8,13 +8,13 @@ public static class FirmwareLoader
     public static FirmwareLoadResult LoadFromCiff(string ciffPath)
     {
         if (!File.Exists(ciffPath))
-            throw new FileNotFoundException("No se encontro el contenedor CIFF.", ciffPath);
+            throw new FileNotFoundException("CIFF container not found.", ciffPath);
 
         byte[] bytes = File.ReadAllBytes(ciffPath);
         var inspection = CiffParser.Inspect(bytes, ciffPath);
         return new FirmwareLoadResult
         {
-            Origin = "Contenedor CIFF",
+            Origin = "CIFF container",
             SourcePath = ciffPath,
             Inspection = inspection
         };
@@ -25,12 +25,12 @@ public static class FirmwareLoader
         var blobs = UpdaterBlobExtractor.ExtractFromPe(exePath);
         var ciffBlob = blobs.FirstOrDefault(b => b.Kind == "CIFF")
                        ?? throw new InvalidDataException(
-                           "No se encontro ningun blob CIFF dentro del ejecutable. Use el actualizador extraido PDJ_A02.exe.");
+                           "No CIFF blob was found inside the executable. Use the extracted updater PDJ_A02.exe.");
 
         var inspection = CiffParser.Inspect(ciffBlob.Output, exePath);
         return new FirmwareLoadResult
         {
-            Origin = "Actualizador oficial (blob CIFF extraido)",
+            Origin = "Official updater (CIFF blob extracted)",
             SourcePath = exePath,
             Inspection = inspection,
             ExtractedBlobs = blobs
@@ -38,8 +38,8 @@ public static class FirmwareLoader
     }
 
     /// <summary>
-    /// Carga el firmware incluido. Orden: CIFF pre-extraido, actualizador PDJ_A02.exe,
-    /// y por ultimo el paquete original R107735.EXE (por si contiene los blobs).
+    /// Loads the bundled firmware. Order: pre-extracted CIFF, PDJ_A02.exe updater,
+    /// and finally the original R107735.EXE package (in case it contains the blobs).
     /// </summary>
     public static FirmwareLoadResult LoadBundled()
     {
@@ -53,6 +53,6 @@ public static class FirmwareLoader
             return LoadFromUpdater(WorkspacePaths.DefaultOriginalPackage);
 
         throw new FileNotFoundException(
-            "No hay firmware incluido en firmware\\official. Copie Dell_DJ_Gen2_v2.20.07.ciff o PDJ_A02.exe.");
+            "No bundled firmware in firmware\\official. Copy Dell_DJ_Gen2_v2.20.07.ciff or PDJ_A02.exe.");
     }
 }

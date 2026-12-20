@@ -4,8 +4,8 @@ using System.IO;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Acciones que requieren UAC: instalar el driver x86, abrir el actualizador oficial
-/// o reiniciar esta app elevada. No se ejecuta nada automaticamente.
+/// Actions that require UAC: installing the x86 driver, opening the official updater,
+/// or restarting this app elevated. Nothing runs automatically.
 /// </summary>
 public static class DriverInstaller
 {
@@ -21,7 +21,7 @@ public static class DriverInstaller
     public static void InstallLegacyDriverElevated()
     {
         if (!CanInstallLegacyDriver)
-            throw new InvalidOperationException("El driver de recuperacion x86 solo se puede instalar en un Windows de 32 bits.");
+            throw new InvalidOperationException("The x86 recovery driver can only be installed on 32-bit Windows.");
 
         var psi = new ProcessStartInfo
         {
@@ -37,7 +37,7 @@ public static class DriverInstaller
     public static void OpenOfficialUpdaterElevated()
     {
         if (!File.Exists(WorkspacePaths.DefaultUpdaterExe))
-            throw new FileNotFoundException("No se encontro el actualizador oficial extraido.", WorkspacePaths.DefaultUpdaterExe);
+            throw new FileNotFoundException("The extracted official updater was not found.", WorkspacePaths.DefaultUpdaterExe);
 
         var psi = new ProcessStartInfo
         {
@@ -68,7 +68,7 @@ public static class DriverInstaller
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            return false; // el usuario cancelo UAC
+            return false; // the user cancelled UAC
         }
     }
 

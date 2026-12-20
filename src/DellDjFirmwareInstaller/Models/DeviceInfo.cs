@@ -18,19 +18,19 @@ public sealed class DeviceInfo
     public bool IsMtpPid { get; init; }
 
     public string ModeText => IsRecoveryPid
-        ? "MODO RECUPERACION"
+        ? "RECOVERY MODE"
         : IsMtpPid
-            ? "Modo normal / MTP"
-            : "Dell USB (otro modo)";
+            ? "Normal mode / MTP"
+            : "Dell USB (other mode)";
 
     public string StatusText
     {
         get
         {
-            if (!Present) return "No presente";
-            if (ProblemCode == 0) return "Correcto";
-            if (ProblemCode == 28) return "Sin controlador instalado (Codigo 28)";
-            return $"Problema de controlador (Codigo {ProblemCode})";
+            if (!Present) return "Not present";
+            if (ProblemCode == 0) return "OK";
+            if (ProblemCode == 28) return "No driver installed (Code 28)";
+            return $"Driver problem (Code {ProblemCode})";
         }
     }
 
@@ -49,7 +49,7 @@ public sealed class DeviceInfo
         $"{DisplayName}  |  {VidPid}  |  {StatusText}  |  {ModeText}";
 
     public string DetailLine =>
-        $"ID: {DeviceId}\nDescripcion: {Description}\nControlador: {(string.IsNullOrWhiteSpace(DriverKey) ? "(ninguno)" : DriverKey)}\nServicio: {(string.IsNullOrWhiteSpace(Service) ? "(ninguno)" : Service)}\nFabricante: {(string.IsNullOrWhiteSpace(Mfg) ? "(desconocido)" : Mfg)}";
+        $"ID: {DeviceId}\nDescription: {Description}\nDriver: {(string.IsNullOrWhiteSpace(DriverKey) ? "(none)" : DriverKey)}\nService: {(string.IsNullOrWhiteSpace(Service) ? "(none)" : Service)}\nManufacturer: {(string.IsNullOrWhiteSpace(Mfg) ? "(unknown)" : Mfg)}";
 }
 
 public sealed class CheckItem

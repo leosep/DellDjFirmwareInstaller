@@ -3,8 +3,8 @@ using System.IO;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Localiza la raiz del proyecto/instalacion y las rutas de recursos incluidos.
-/// Funciona tanto con "dotnet run" como con el ejecutable publicado.
+/// Locates the project/install root and the bundled resource paths.
+/// Works both with "dotnet run" and with the published executable.
 /// </summary>
 public static class WorkspacePaths
 {

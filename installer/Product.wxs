@@ -9,8 +9,8 @@
            InstallerVersion="500"
            Compressed="yes">
 
-    <SummaryInformation Description="Instalador y verificador de firmware para Dell DJ 20GB Gen 2 (modo recuperacion)" />
-    <MajorUpgrade DowngradeErrorMessage="Ya existe una version mas reciente de Dell DJ Gen 2 Firmware Installer instalada." />
+    <SummaryInformation Description="Firmware installer and verifier for the Dell DJ 20GB Gen 2 (recovery mode)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Dell DJ Gen 2 Firmware Installer is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="AppIcon.ico" SourceFile="assets\app.ico" />
@@ -26,7 +26,7 @@
     </StandardDirectory>
     <StandardDirectory Id="DesktopFolder" />
 
-    <Feature Id="MainFeature" Title="Dell DJ Gen 2 Firmware Installer" Description="Aplicacion, firmware oficial, driver de recuperacion x86 y documentacion." Level="1">
+    <Feature Id="MainFeature" Title="Dell DJ Gen 2 Firmware Installer" Description="Application, official firmware, x86 recovery driver and documentation." Level="1">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
@@ -36,12 +36,12 @@
   <Fragment>
     <Component Id="StartMenuShortcut" Directory="AppMenuFolder" Guid="4C1A0E52-9A3B-4D8E-B1C7-6F2D5A8E9C01">
       <Shortcut Id="StartMenuShortcut" Name="Dell DJ Firmware Installer"
-                Description="Instalador y verificador de firmware para Dell DJ Gen 2"
+                Description="Firmware installer and verifier for the Dell DJ Gen 2"
                 Target="[INSTALLFOLDER]DellDjFirmwareInstaller.exe"
                 WorkingDirectory="INSTALLFOLDER"
                 Icon="AppIcon.ico" />
-      <Shortcut Id="DocsShortcut" Name="Documentacion"
-                Description="Documentacion del proyecto Dell DJ Gen 2"
+      <Shortcut Id="DocsShortcut" Name="Documentation"
+                Description="Dell DJ Gen 2 project documentation"
                 Target="[INSTALLFOLDER]docs" />
       <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\DellDjFirmwareInstaller" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
@@ -49,7 +49,7 @@
 
     <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="7D2B4F63-1C5A-4E9D-A8B2-3E6F9C0D1A02">
       <Shortcut Id="DesktopShortcut" Name="Dell DJ Firmware Installer"
-                Description="Instalador y verificador de firmware para Dell DJ Gen 2"
+                Description="Firmware installer and verifier for the Dell DJ Gen 2"
                 Target="[INSTALLFOLDER]DellDjFirmwareInstaller.exe"
                 WorkingDirectory="INSTALLFOLDER"
                 Icon="AppIcon.ico" />

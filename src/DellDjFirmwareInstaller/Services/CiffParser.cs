@@ -7,11 +7,11 @@ using DellDjFirmwareInstaller.Models;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Parser y validador estructural del contenedor CIFF del firmware Dell DJ Gen 2.
-/// Formato observado en el firmware oficial v2.20.07 (R107735 / PDJ_A02):
-///   "CIFF" [uint32 BE tamano] { CINF | DATA | PACK } "IEND..." "NULL" [hash]
-/// Los chunks DATA llevan al principio un nombre UTF-16BE terminado en 0x0000.
-/// El bloque PACK tiene magic 0xA9544C20, longitud BE y una imagen de alta entropia.
+/// Parser and structural validator for the Dell DJ Gen 2 CIFF firmware container.
+/// Format observed in official firmware v2.20.07 (R107735 / PDJ_A02):
+///   "CIFF" [uint32 BE size] { CINF | DATA | PACK } "IEND..." "NULL" [hash]
+/// DATA chunks start with a NUL-terminated UTF-16BE name.
+/// The PACK block has magic 0xA9544C20, a BE length and a high-entropy image.
 /// </summary>
 public static class CiffParser
 {
@@ -25,14 +25,14 @@ public static class CiffParser
         bool validHeader = data.Length >= 8 &&
                            data[0] == 'C' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F';
         if (!validHeader)
-            throw new InvalidDataException("El archivo no empieza con la cabecera CIFF.");
+            throw new InvalidDataException("The file does not start with the CIFF header.");
 
         uint declaredSize = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(4, 4));
         checks.Add(new CheckItem
         {
-            Name = "Cabecera CIFF",
+            Name = "CIFF header",
             Ok = 8L + declaredSize <= data.Length,
-            Detail = $"Tamano declarado 0x{declaredSize:X} ({declaredSize:N0} B); archivo {data.Length:N0} B"
+            Detail = $"Declared size 0x{declaredSize:X} ({declaredSize:N0} B); file {data.Length:N0} B"
         });
 
         int containerEnd = (int)Math.Min(data.Length, 8L + declaredSize);
@@ -68,7 +68,7 @@ public static class CiffParser
                     Size = (int)size,
                     Kind = "PackedImage",
                     Sha256 = packedSha,
-                    Detail = "magic A9544C20; imagen empaquetada/cifrada de alta entropia"
+                    Detail = "magic A9544C20; high-entropy packed/encrypted image"
                 });
 
                 pos = payloadStart + (int)size;
@@ -110,13 +110,13 @@ public static class CiffParser
             }
             else if (tag == "NULL")
             {
-                name = "(fin)";
+                name = "(end)";
             }
 
             entries.Add(new CiffEntry
             {
                 Tag = tag,
-                Name = string.IsNullOrEmpty(name) ? "(sin nombre)" : name,
+                Name = string.IsNullOrEmpty(name) ? "(unnamed)" : name,
                 Offset = pos,
                 Size = sizeInt,
                 Kind = kind,
@@ -128,7 +128,7 @@ public static class CiffParser
             if (tag == "NULL") break;
         }
 
-        // El contenedor termina en containerEnd; tras el puede venir el chunk NULL + hash.
+        // The container ends at containerEnd; after it may come the NULL chunk + hash.
         string trailerInfo = "";
         int tail = containerEnd;
         if (tail + 8 <= data.Length)
@@ -137,21 +137,21 @@ public static class CiffParser
             string tailTag = ReadAsciiTag(tailWord);
             if (tailTag == "NULL")
             {
-                // El chunk NULL usa tamano little-endian (0x14 = 20 bytes: hash de 16 + relleno).
+                // The NULL chunk uses a little-endian size (0x14 = 20 bytes: 16-byte hash + padding).
                 uint tailSize = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(tail + 4, 4));
                 int payloadEnd = tail + 8 + (int)Math.Min(tailSize, int.MaxValue);
                 int rest = data.Length - payloadEnd;
-                trailerInfo = $"Chunk NULL en 0x{tail:X} (tamano LE {tailSize} B, hash/relleno) + {Math.Max(0, rest)} bytes finales";
+                trailerInfo = $"NULL chunk at 0x{tail:X} (LE size {tailSize} B, hash/padding) + {Math.Max(0, rest)} trailing bytes";
             }
         }
 
         checks.Add(new CheckItem
         {
-            Name = "Recorrido de chunks",
+            Name = "Chunk walk",
             Ok = invalidAt < 0 && pos == containerEnd,
             Detail = invalidAt >= 0
-                ? $"Chunk no reconocido en 0x{invalidAt:X}"
-                : $"Recorridos {entries.Count} chunks hasta 0x{pos:X}"
+                ? $"Unrecognized chunk at 0x{invalidAt:X}"
+                : $"Walked {entries.Count} chunks up to 0x{pos:X}"
         });
 
         bool hasCinF = entries.Any(e => e.Tag == "CINF");
@@ -159,30 +159,30 @@ public static class CiffParser
         bool hasFresc = entries.Any(e => e.Tag == "DATA" && e.Name == "FRESC");
         checks.Add(new CheckItem
         {
-            Name = "Recursos Dell DJ",
+            Name = "Dell DJ resources",
             Ok = hasCinF && hasBoot && hasFresc,
-            Detail = $"CINF={(hasCinF ? "si" : "no")}, FBOOT={(hasBoot ? "si" : "no")}, FRESC={(hasFresc ? "si" : "no")}"
+            Detail = $"CINF={(hasCinF ? "yes" : "no")}, FBOOT={(hasBoot ? "yes" : "no")}, FRESC={(hasFresc ? "yes" : "no")}"
         });
 
         checks.Add(new CheckItem
         {
-            Name = "Imagen de firmware empaquetada",
+            Name = "Packed firmware image",
             Ok = packedLength > 0,
             Detail = packedLength > 0
                 ? $"{packedLength:N0} B, sha256 {(packedSha.Length >= 16 ? packedSha[..16] : packedSha)}..."
-                : "No se encontro el bloque PACK"
+                : "PACK block not found"
         });
 
         string fileSha = Sha256(data);
         entries.Insert(0, new CiffEntry
         {
             Tag = "CIFF",
-            Name = string.IsNullOrEmpty(title) ? "Contenedor CIFF" : title,
+            Name = string.IsNullOrEmpty(title) ? "CIFF container" : title,
             Offset = 0,
             Size = data.Length,
             Kind = "Container",
             Sha256 = fileSha,
-            Detail = $"Tamano declarado 0x{declaredSize:X}"
+            Detail = $"Declared size 0x{declaredSize:X}"
         });
 
         return new FirmwareInspection
@@ -204,16 +204,16 @@ public static class CiffParser
     private static (string Kind, string Detail) ClassifyData(string name, byte[] data, int start, int end)
     {
         if (name == "FBOOT")
-            return ("BootData", "datos de arranque");
+            return ("BootData", "boot data");
         if (name == "FRESC")
         {
             int codeCount = CountAscii(data, start, end, "CODE");
-            return ("RecoveryImage", $"imagen de recuperacion; marcas CODE x{codeCount}");
+            return ("RecoveryImage", $"recovery image; CODE markers x{codeCount}");
         }
         if (name.StartsWith('H'))
         {
             bool hasDot = name.Contains('.');
-            return (hasDot ? "Resource" : "Resource", "recurso del reproductor");
+            return (hasDot ? "Resource" : "Resource", "player resource");
         }
         return ("Data", "");
     }

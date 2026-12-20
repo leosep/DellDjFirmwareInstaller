@@ -4,8 +4,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- asInvoker: la app arranca sin elevar para poder ejecutar la autoprueba.
-             La elevacion se solicita solo en las acciones que la necesitan. -->
+        <!-- asInvoker: the app starts without elevation so self-tests can run.
+             Elevation is requested only for actions that need it. -->
         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>

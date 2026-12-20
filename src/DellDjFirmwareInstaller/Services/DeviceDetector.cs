@@ -6,9 +6,9 @@ using Microsoft.Win32;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Detecta dispositivos USB de Creative/Dell (VID_041E) presentes en el sistema.
-/// No requiere instalar ni abrir el dispositivo: solo lee el registro de enumeracion
-/// y consulta el estado del nodo con cfgmgr32.
+/// Detects Creative/Dell USB devices (VID_041E) present on the system.
+/// It does not install or open the device: it only reads the enumeration registry
+/// and queries the devnode status through cfgmgr32.
 /// </summary>
 public static class DeviceDetector
 {
@@ -24,20 +24,20 @@ public static class DeviceDetector
     private static readonly Dictionary<string, (string Expected, bool Recovery, bool Mtp)> KnownPids =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["4126"] = ("Dell DJ (Gen 2) - recuperacion", true, false),
-            ["4111"] = ("Dell Digital Jukebox - recuperacion", true, false),
-            ["4127"] = ("Dell Pocket DJ - recuperacion", true, false),
+            ["4126"] = ("Dell DJ (Gen 2) - recovery", true, false),
+            ["4111"] = ("Dell Digital Jukebox - recovery", true, false),
+            ["4127"] = ("Dell Pocket DJ - recovery", true, false),
             ["4130"] = ("Dell DJ (Gen 2) - MTP / PlaysForSure", false, true),
-            ["411D"] = ("Dell DJ - modo normal", false, false),
-            ["411E"] = ("Dell DJ - modo normal", false, false),
-            ["4100"] = ("Dell DJ - modo normal", false, false),
-            ["4101"] = ("Dell DJ - modo normal", false, false),
-            ["4108"] = ("Dell DJ - modo normal", false, false),
-            ["4109"] = ("Dell DJ - modo normal", false, false),
-            ["410B"] = ("Dell DJ - modo normal", false, false),
-            ["4110"] = ("Dell DJ - modo normal", false, false),
-            ["411B"] = ("Dell DJ - modo normal", false, false),
-            ["4136"] = ("Dell DJ - modo normal", false, false)
+            ["411D"] = ("Dell DJ - normal mode", false, false),
+            ["411E"] = ("Dell DJ - normal mode", false, false),
+            ["4100"] = ("Dell DJ - normal mode", false, false),
+            ["4101"] = ("Dell DJ - normal mode", false, false),
+            ["4108"] = ("Dell DJ - normal mode", false, false),
+            ["4109"] = ("Dell DJ - normal mode", false, false),
+            ["410B"] = ("Dell DJ - normal mode", false, false),
+            ["4110"] = ("Dell DJ - normal mode", false, false),
+            ["411B"] = ("Dell DJ - normal mode", false, false),
+            ["4136"] = ("Dell DJ - normal mode", false, false)
         };
 
     public static IReadOnlyList<DeviceInfo> DetectDellUsbDevices()
@@ -66,7 +66,7 @@ public static class DeviceDetector
                     string deviceId = $@"USB\{vidPid}\{instance}";
                     uint locate = CM_Locate_DevNodeW(out uint devInst, deviceId, 0);
                     if (locate != CrSuccess)
-                        continue; // no presente fisicamente
+                        continue; // not physically present
 
                     uint problem = 0;
                     uint status = 0;
@@ -101,7 +101,7 @@ public static class DeviceDetector
         }
         catch
         {
-            // enumeracion best-effort; el llamador muestra la lista vacia
+            // best-effort enumeration; the caller displays the empty list
         }
 
         return result
@@ -119,7 +119,7 @@ public static class DeviceDetector
     private static string CleanDescription(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return "";
-        // Formato tipico: "@usb.inf,%usb\vid_041e&pid_4126.devicedesc%;Dell DJ"
+        // Typical format: "@usb.inf,%usb\vid_041e&pid_4126.devicedesc%;Dell DJ"
         int idx = raw.LastIndexOf(';');
         return (idx >= 0 ? raw[(idx + 1)..] : raw).Trim();
     }

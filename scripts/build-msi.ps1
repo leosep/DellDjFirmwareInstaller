@@ -1,10 +1,10 @@
-# Construye el instalador MSI (x64) con WiX Toolset 6.
-#   1. Publica la app como ejecutable unico autocontenido (win-x64).
-#   2. Prepara installer\stage con app + firmware + driver + docs.
-#   3. Genera installer\generated\Harvest.wxs con los componentes de todos los archivos.
-#   4. Compila dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi
+# Builds the x64 MSI installer with WiX Toolset 6.
+#   1. Publishes the app as a single self-contained executable (win-x64).
+#   2. Prepares installer\stage with app + firmware + driver + docs.
+#   3. Generates installer\generated\Harvest.wxs with components for every file.
+#   4. Builds dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi
 #
-# Requisitos: .NET 9 SDK y WiX 6 (dotnet tool install --global wix).
+# Requirements: .NET 9 SDK and WiX 6 (dotnet tool install --global wix).
 param(
     [switch]$SkipPublish
 )
@@ -20,27 +20,27 @@ if (-not $wix) {
     if (Test-Path $candidate) { $wix = $candidate }
 }
 if (-not $wix) {
-    throw "WiX no encontrado. Instale con: dotnet tool install --global wix"
+    throw "WiX not found. Install it with: dotnet tool install --global wix"
 }
 
 $publishDir = Join-Path $root "dist\publish\win-x64"
 if (-not $SkipPublish) {
     if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
-    Write-Host "== Publicando app autocontenida (win-x64, archivo unico) =="
+    Write-Host "== Publishing self-contained app (win-x64, single file) =="
     dotnet publish "src\DellDjFirmwareInstaller\DellDjFirmwareInstaller.csproj" -c Release -r win-x64 --self-contained true `
         -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
         -p:DebugType=None -p:DebugSymbols=false -o $publishDir --nologo
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish fallo con codigo $LASTEXITCODE" }
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with code $LASTEXITCODE" }
 }
 
 $exe = Join-Path $publishDir "DellDjFirmwareInstaller.exe"
-if (-not (Test-Path $exe)) { throw "No existe $exe. Ejecute sin -SkipPublish." }
+if (-not (Test-Path $exe)) { throw "$exe does not exist. Run without -SkipPublish." }
 
 $stage = Join-Path $root "installer\stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-Write-Host "== Preparando stage =="
+Write-Host "== Preparing stage =="
 Copy-Item (Join-Path $publishDir "*") $stage -Recurse -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "firmware\official"), (Join-Path $stage "driver\ctpdusb2-x86"), (Join-Path $stage "docs") | Out-Null
 Copy-Item (Join-Path $root "firmware\official\*") (Join-Path $stage "firmware\official") -Force
@@ -49,14 +49,14 @@ Copy-Item (Join-Path $root "docs\*") (Join-Path $stage "docs") -Force
 Copy-Item (Join-Path $root "README.md") $stage -Force
 Copy-Item (Join-Path $root "docs\ROLLBACK.md") (Join-Path $stage "ROLLBACK.txt") -Force
 
-# ---- Generar Harvest.wxs ----
-Write-Host "== Generando componentes WiX =="
+# ---- Generate Harvest.wxs ----
+Write-Host "== Generating WiX components =="
 $generatedDir = Join-Path $root "installer\generated"
 New-Item -ItemType Directory -Force -Path $generatedDir | Out-Null
 $harvestPath = Join-Path $generatedDir "Harvest.wxs"
 
-$files = Get-ChildItem $stage -Recurse -File | Sort-Object FullName
-if ($files.Count -eq 0) { throw "Stage vacio." }
+$files = @(Get-ChildItem $stage -Recurse -File | Sort-Object FullName)
+if ($files.Count -eq 0) { throw "Stage is empty." }
 
 function Get-RelPath([string]$base, [string]$full) {
     $b = $base.TrimEnd('\', '/') + '\'
@@ -126,19 +126,19 @@ foreach ($f in $files) {
 [void]$sb.AppendLine('  </Fragment>')
 [void]$sb.AppendLine('</Wix>')
 [System.IO.File]::WriteAllText($harvestPath, $sb.ToString(), (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "  Archivos en el instalador: $($files.Count) (manifiesto: $harvestPath)"
+Write-Host "  Files in installer: $($files.Count) (manifest: $harvestPath)"
 
-# ---- Compilar MSI ----
+# ---- Build MSI ----
 $outDir = Join-Path $root "dist\installer"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $msiPath = Join-Path $outDir "DellDjFirmwareInstaller-1.0.0-x64.msi"
 if (Test-Path $msiPath) { Remove-Item $msiPath -Force }
 
-Write-Host "== Compilando MSI con WiX =="
+Write-Host "== Building MSI with WiX =="
 & $wix build -arch x64 -dcl high -o $msiPath (Join-Path $root "installer\Product.wxs") $harvestPath
-if ($LASTEXITCODE -ne 0) { throw "wix build fallo con codigo $LASTEXITCODE" }
-if (-not (Test-Path $msiPath)) { throw "No se genero el MSI." }
+if ($LASTEXITCODE -ne 0) { throw "wix build failed with code $LASTEXITCODE" }
+if (-not (Test-Path $msiPath)) { throw "The MSI was not generated." }
 
 $msi = Get-Item $msiPath
 Write-Host ""
-Write-Host ("MSI generado: {0} ({1:N2} MB)" -f $msi.FullName, ($msi.Length / 1MB))
+Write-Host ("MSI generated: {0} ({1:N2} MB)" -f $msi.FullName, ($msi.Length / 1MB))

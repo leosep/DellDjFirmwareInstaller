@@ -6,11 +6,11 @@ using DellDjFirmwareInstaller.Models;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Modo sin interfaz para autopruebas y extraccion:
-///   --selftest [--report ruta]
-///   --extract &lt;PDJ_A02.exe&gt; &lt;carpeta_salida&gt;
-///   --inspect &lt;archivo.ciff&gt; [--out ruta]
-///   --detect [--out ruta]
+/// Headless mode for self-tests and extraction:
+///   --selftest [--report path]
+///   --extract &lt;PDJ_A02.exe&gt; &lt;output_folder&gt;
+///   --inspect &lt;file.ciff&gt; [--out path]
+///   --detect [--out path]
 /// </summary>
 public static class CliRunner
 {
@@ -24,7 +24,7 @@ public static class CliRunner
         {
             if (args.Contains("--help") || args.Contains("-h") || args.Contains("/?"))
             {
-                const string help = "Uso:\n  DellDjFirmwareInstaller.exe --selftest [--report ruta]\n  DellDjFirmwareInstaller.exe --extract <PDJ_A02.exe> <carpeta_salida>\n  DellDjFirmwareInstaller.exe --inspect <archivo.ciff> [--out ruta]\n  DellDjFirmwareInstaller.exe --detect [--out ruta]\n";
+                const string help = "Usage:\n  DellDjFirmwareInstaller.exe --selftest [--report path]\n  DellDjFirmwareInstaller.exe --extract <PDJ_A02.exe> <output_folder>\n  DellDjFirmwareInstaller.exe --inspect <file.ciff> [--out path]\n  DellDjFirmwareInstaller.exe --detect [--out path]\n";
                 WriteReport(reportPath ?? WorkspacePaths.SelfTestReportPath, help);
                 Console.WriteLine(help);
                 return 0;
@@ -33,14 +33,14 @@ public static class CliRunner
             if (args.Contains("--extract"))
             {
                 int i = Array.IndexOf(args, "--extract");
-                if (i + 2 >= args.Length) throw new ArgumentException("Uso: --extract <PDJ_A02.exe> <carpeta_salida>");
+                if (i + 2 >= args.Length) throw new ArgumentException("Usage: --extract <PDJ_A02.exe> <output_folder>");
                 return RunExtract(args[i + 1], args[i + 2]);
             }
 
             if (args.Contains("--inspect"))
             {
                 int i = Array.IndexOf(args, "--inspect");
-                if (i + 1 >= args.Length) throw new ArgumentException("Uso: --inspect <archivo.ciff> [--out ruta]");
+                if (i + 1 >= args.Length) throw new ArgumentException("Usage: --inspect <file.ciff> [--out path]");
                 var result = FirmwareLoader.LoadFromCiff(args[i + 1]);
                 string text = ReportFormatter.InspectionToText(result.Inspection);
                 if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
@@ -52,19 +52,19 @@ public static class CliRunner
             {
                 var devices = DeviceDetector.DetectDellUsbDevices();
                 var env = EnvironmentChecks.Collect(false);
-                string text = "== ENTORNO ==\n" + ReportFormatter.EnvironmentToText(env) +
-                              "\n\n== DISPOSITIVOS DELL/CREATIVE ==\n" + ReportFormatter.DevicesToText(devices);
+                string text = "== ENVIRONMENT ==\n" + ReportFormatter.EnvironmentToText(env) +
+                              "\n\n== DELL/CREATIVE DEVICES ==\n" + ReportFormatter.DevicesToText(devices);
                 if (!string.IsNullOrWhiteSpace(reportPath)) WriteReport(reportPath, text);
                 Console.WriteLine(text);
                 return 0;
             }
 
-            // --selftest (por defecto)
+            // --selftest (default)
             return RunSelfTest(reportPath ?? WorkspacePaths.SelfTestReportPath);
         }
         catch (Exception ex)
         {
-            string text = "ERROR DE EJECUCION: " + ex;
+            string text = "EXECUTION ERROR: " + ex;
             WriteReport(reportPath ?? WorkspacePaths.SelfTestReportPath, text);
             Console.Error.WriteLine(text);
             return 1;
@@ -98,9 +98,9 @@ public static class CliRunner
 
         string json = JsonSerializer.Serialize(index, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(Path.Combine(outputDir, "index.json"), json, new UTF8Encoding(false));
-        Console.WriteLine($"Extraidos {blobs.Count} blobs de {exePath} en {outputDir}");
+        Console.WriteLine($"Extracted {blobs.Count} blobs from {exePath} into {outputDir}");
         foreach (var b in blobs)
-            Console.WriteLine($"  {b.SuggestedFileName,-22} {b.Kind,-7} comp={b.CompressedLength,8} out={b.OutputLength,9} wa=0x{b.VirtualAddress:X8} sha256={b.Sha256[..16]}");
+            Console.WriteLine($"  {b.SuggestedFileName,-22} {b.Kind,-7} comp={b.CompressedLength,8} out={b.OutputLength,9} va=0x{b.VirtualAddress:X8} sha256={b.Sha256[..16]}");
 
         return blobs.Any(b => b.Kind == "CIFF") ? 0 : 3;
     }
@@ -109,36 +109,36 @@ public static class CliRunner
     {
         var sb = new StringBuilder();
         var failures = new List<string>();
-        sb.AppendLine("=== AUTOPRUEBA DELL DJ GEN 2 FIRMWARE INSTALLER ===");
-        sb.AppendLine($"Fecha: {DateTimeOffset.Now:O}");
-        sb.AppendLine($"Raiz del espacio de trabajo: {WorkspacePaths.Root}");
+        sb.AppendLine("=== DELL DJ GEN 2 FIRMWARE INSTALLER SELF-TEST ===");
+        sb.AppendLine($"Date: {DateTimeOffset.Now:O}");
+        sb.AppendLine($"Workspace root: {WorkspacePaths.Root}");
         sb.AppendLine();
 
-        // 1) Entorno
-        sb.AppendLine("== 1. ENTORNO ==");
+        // 1) Environment
+        sb.AppendLine("== 1. ENVIRONMENT ==");
         var env = EnvironmentChecks.Collect(false);
         sb.AppendLine(ReportFormatter.EnvironmentToText(env));
         sb.AppendLine();
 
-        // 2) Dispositivos (solo lectura)
-        sb.AppendLine("== 2. DISPOSITIVOS DELL/CREATIVE (SOLO LECTURA) ==");
+        // 2) Devices (read-only)
+        sb.AppendLine("== 2. DELL/CREATIVE DEVICES (READ-ONLY) ==");
         var devices = DeviceDetector.DetectDellUsbDevices();
         sb.AppendLine(ReportFormatter.DevicesToText(devices));
         var recovery = devices.FirstOrDefault(d => d.IsRecoveryPid);
         if (recovery == null)
         {
-            sb.AppendLine("AVISO: no se detecta ahora mismo un dispositivo en PID de recuperacion (4126/4111/4127).");
+            sb.AppendLine("WARNING: no device in a recovery PID (4126/4111/4127) is detected right now.");
         }
         else
         {
-            sb.AppendLine($"Dispositivo de recuperacion detectado: {recovery.DeviceId} | {recovery.StatusText}");
+            sb.AppendLine($"Recovery device detected: {recovery.DeviceId} | {recovery.StatusText}");
             if (recovery.ProblemCode != 0)
-                sb.AppendLine($"AVISO: el dispositivo tiene problema {recovery.ProblemCode}; no hay controlador enlazado.");
+                sb.AppendLine($"WARNING: the device has problem {recovery.ProblemCode}; no driver is bound.");
         }
         sb.AppendLine();
 
-        // 3) Firmware incluido
-        sb.AppendLine("== 3. FIRMWARE INCLUIDO ==");
+        // 3) Bundled firmware
+        sb.AppendLine("== 3. BUNDLED FIRMWARE ==");
         FirmwareInspection? bundledInspection = null;
         try
         {
@@ -146,23 +146,23 @@ public static class CliRunner
             bundledInspection = bundled.Inspection;
             sb.AppendLine(ReportFormatter.InspectionToText(bundled.Inspection));
             if (!bundled.Inspection.IsValid)
-                failures.Add("La validacion estructural del CIFF incluido tiene fallos.");
+                failures.Add("Structural validation of the bundled CIFF has failures.");
         }
         catch (Exception ex)
         {
-            failures.Add("No se pudo cargar el firmware incluido: " + ex.Message);
+            failures.Add("Could not load the bundled firmware: " + ex.Message);
             sb.AppendLine("ERROR: " + ex.Message);
         }
         sb.AppendLine();
 
-        // 4) Extraccion desde el actualizador oficial
-        sb.AppendLine("== 4. EXTRACCION DESDE PDJ_A02.exe ==");
+        // 4) Extraction from the official updater
+        sb.AppendLine("== 4. EXTRACTION FROM PDJ_A02.exe ==");
         if (File.Exists(WorkspacePaths.DefaultUpdaterExe))
         {
             try
             {
                 var blobs = UpdaterBlobExtractor.ExtractFromPe(WorkspacePaths.DefaultUpdaterExe);
-                sb.AppendLine($"Blobs extraidos: {blobs.Count}");
+                sb.AppendLine($"Extracted blobs: {blobs.Count}");
                 foreach (var b in blobs)
                 {
                     sb.AppendLine($"  {b.SuggestedFileName,-22} {b.Kind,-7} comp={b.CompressedLength,8} out={b.OutputLength,9} va=0x{b.VirtualAddress:X8} sha256={b.Sha256}");
@@ -172,59 +172,59 @@ public static class CliRunner
                 var ciff = blobs.FirstOrDefault(b => b.Kind == "CIFF");
                 if (ciff == null)
                 {
-                    failures.Add("No se encontro blob CIFF dentro de PDJ_A02.exe.");
+                    failures.Add("No CIFF blob was found inside PDJ_A02.exe.");
                 }
                 else
                 {
-                    var extractedInspection = CiffParser.Inspect(ciff.Output, WorkspacePaths.DefaultUpdaterExe + " (blob CIFF)");
+                    var extractedInspection = CiffParser.Inspect(ciff.Output, WorkspacePaths.DefaultUpdaterExe + " (CIFF blob)");
                     if (!extractedInspection.IsValid)
-                        failures.Add("El CIFF extraido del actualizador no pasa la validacion.");
+                        failures.Add("The CIFF extracted from the updater fails validation.");
                     if (bundledInspection != null && bundledInspection.FileSha256 != extractedInspection.FileSha256)
-                        failures.Add("El CIFF incluido no coincide con el extraido de PDJ_A02.exe.");
+                        failures.Add("The bundled CIFF does not match the one extracted from PDJ_A02.exe.");
                     else if (bundledInspection != null)
-                        sb.AppendLine("COINCIDENCIA: el CIFF extraido de PDJ_A02.exe es identico (SHA-256) al CIFF incluido.");
+                        sb.AppendLine("MATCH: the CIFF extracted from PDJ_A02.exe is identical (SHA-256) to the bundled CIFF.");
                 }
             }
             catch (Exception ex)
             {
-                failures.Add("Fallo la extraccion desde PDJ_A02.exe: " + ex.Message);
+                failures.Add("Extraction from PDJ_A02.exe failed: " + ex.Message);
                 sb.AppendLine("ERROR: " + ex.Message);
             }
         }
         else
         {
-            sb.AppendLine("AVISO: no esta firmware\\official\\PDJ_A02.exe; se omite la comparacion de extraccion.");
+            sb.AppendLine("WARNING: firmware\\official\\PDJ_A02.exe is missing; skipping the extraction comparison.");
         }
         sb.AppendLine();
 
-        // 5) Archivos de driver
-        sb.AppendLine("== 5. DRIVER DE RECUPERACION X86 ==");
-        sb.AppendLine($"INF: {WorkspacePaths.DefaultLegacyInf} -> {(File.Exists(WorkspacePaths.DefaultLegacyInf) ? "presente" : "AUSENTE")}");
-        sb.AppendLine($"SYS: {WorkspacePaths.DefaultLegacySys} -> {(File.Exists(WorkspacePaths.DefaultLegacySys) ? "presente" : "AUSENTE")}");
-        sb.AppendLine("Nota: ctpdusb2.sys es x86; Windows x64 no puede cargarlo. En x64 usar VM Windows de 32 bits o driver x64 firmado.");
+        // 5) Driver files
+        sb.AppendLine("== 5. X86 RECOVERY DRIVER ==");
+        sb.AppendLine($"INF: {WorkspacePaths.DefaultLegacyInf} -> {(File.Exists(WorkspacePaths.DefaultLegacyInf) ? "present" : "MISSING")}");
+        sb.AppendLine($"SYS: {WorkspacePaths.DefaultLegacySys} -> {(File.Exists(WorkspacePaths.DefaultLegacySys) ? "present" : "MISSING")}");
+        sb.AppendLine("Note: ctpdusb2.sys is x86; Windows x64 cannot load it. On x64 use a 32-bit Windows VM or a signed x64 driver.");
         sb.AppendLine();
 
-        // 6) Resultado
-        sb.AppendLine("== 6. RESULTADO ==");
+        // 6) Result
+        sb.AppendLine("== 6. RESULT ==");
         var firmwareChecks = bundledInspection != null
             ? EnvironmentChecks.Collect(bundledInspection.IsValid).Checks
             : EnvironmentChecks.Collect(false).Checks;
         foreach (var c in firmwareChecks)
             sb.AppendLine("  " + c.DisplayLine);
         sb.AppendLine();
-        sb.AppendLine("Bloqueos conocidos (esperados, no fallos de compilacion):");
-        sb.AppendLine("  - Windows x64 no carga ctpdusb2.sys (x86); el dispositivo sigue sin driver (Codigo 28).");
-        sb.AppendLine("  - La secuencia completa de comandos de flasheo no se ha ejecutado contra hardware; no se flashea automaticamente.");
-        sb.AppendLine("  - El actualizador oficial PDJ_A02.exe + driver x86 funcionan en un Windows de 32 bits (VM con passthrough USB).");
+        sb.AppendLine("Known blockers (expected, not build failures):");
+        sb.AppendLine("  - Windows x64 cannot load ctpdusb2.sys (x86); the device remains without a driver (Code 28).");
+        sb.AppendLine("  - The full flash command sequence has not been run against hardware; no automatic flashing is performed.");
+        sb.AppendLine("  - The official updater PDJ_A02.exe + x86 driver work on 32-bit Windows (VM with USB passthrough).");
         sb.AppendLine();
 
         if (failures.Count == 0)
         {
-            sb.AppendLine("RESULTADO AUTOPRUEBA: OK (sin fallos de firmware/extraccion)");
+            sb.AppendLine("SELF-TEST RESULT: OK (no firmware/extraction failures)");
         }
         else
         {
-            sb.AppendLine("RESULTADO AUTOPRUEBA: FALLOS");
+            sb.AppendLine("SELF-TEST RESULT: FAILED");
             foreach (var f in failures) sb.AppendLine("  - " + f);
         }
 
@@ -244,7 +244,7 @@ public static class CliRunner
         }
         catch
         {
-            // la salida por consola sigue siendo el canal alternativo
+            // console output remains the fallback channel
         }
     }
 

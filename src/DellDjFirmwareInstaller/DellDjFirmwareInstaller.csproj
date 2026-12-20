@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Authors>Dell DJ Gen 2 recovery project</Authors>
-    <Description>Instalador y verificador de firmware para Dell DJ 20GB Gen 2 (modo recuperacion).</Description>
+    <Description>Firmware installer and verifier for the Dell DJ 20GB Gen 2 (recovery mode).</Description>
   </PropertyGroup>
 
   <ItemGroup>

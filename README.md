@@ -1,114 +1,115 @@
-# Dell DJ 20 GB Gen 2 - Instalador de firmware oficial
+# Dell DJ 20 GB Gen 2 - Official Firmware Installer
 
-Proyecto para recuperar y actualizar un **Dell DJ 20 GB Gen 2** que aparece en modo recuperación USB como
-`USB\VID_041E&PID_4126` (en este equipo: `USB\VID_041E&PID_4126\0101255148039095`, Código 28, sin controlador).
+Project to recover and update a **Dell DJ 20 GB Gen 2** that shows up in USB recovery mode as
+`USB\VID_041E&PID_4126` (on this machine: `USB\VID_041E&PID_4126\0101255148039095`, Code 28, no driver).
 
-Incluye:
+It includes:
 
-- Aplicación **.NET 9 WPF** (`DellDjFirmwareInstaller`) que detecta el dispositivo, extrae y valida el firmware oficial, comprueba el entorno, incluye la capa de transporte del protocolo de recuperación y guía la instalación.
-- **Firmware oficial ya extraído y verificado** en `firmware\official\`.
-- **Driver de recuperación x86 oficial** en `driver\ctpdusb2-x86\`.
-- Documentación técnica en `docs\` (protocolo, formato CIFF, driver, pruebas y rollback).
-- Herramienta de extracción en Python (`tools\extract_firmware.py`) y autoprueba sin interfaz (`--selftest`).
+- **.NET 9 WPF application** (`DellDjFirmwareInstaller`) that detects the device, extracts and validates the official firmware, checks the environment, includes the recovery protocol transport layer, and guides the installation.
+- **Official firmware already extracted and verified** in `firmware\official\`.
+- **Official x86 recovery driver** in `driver\ctpdusb2-x86\`.
+- Technical documentation in `docs\` (protocol, CIFF format, driver, tests, and rollback).
+- Python extraction tool (`tools\extract_firmware.py`) and headless self-test (`--selftest`).
 
-> **Estado importante (léase antes de conectar el reproductor):** el reproductor **no se ha flasheado**. El firmware está validado estructuralmente y la capa de transporte está portada, pero **la secuencia completa de comandos de flasheo no se ha validado contra hardware** y el driver oficial `ctpdusb2.sys` es **x86**, por lo que **Windows x64 no puede cargarlo**. La aplicación no dispara el flasheo automáticamente: valida, prepara y abre el actualizador oficial de Dell. El camino seguro actual es un **Windows de 32 bits (o una VM de 32 bits con passthrough USB)**. Detalles en `docs\ESTADO.md` y `docs\DRIVER_Y_EJECUCION.md`.
+> **Important status (read before connecting the player):** the player **has not been flashed**. The firmware is structurally validated and the transport layer has been ported, but **the full flash command sequence has not been validated against hardware** and the official driver `ctpdusb2.sys` is **x86**, so **Windows x64 cannot load it**. The application does not trigger flashing automatically: it validates, prepares, and opens the official Dell updater. The current safe path is **32-bit Windows (or a 32-bit VM with USB passthrough)**. Details in `docs\STATUS.md` and `docs\DRIVER_AND_EXECUTION.md`.
 
-## Descarga directa (release v1.0.0)
+## Direct download (release v1.0.0)
 
-- **Instalador MSI x64:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-x64.msi (57,22 MB) — SHA-256 `7d79a60ae7ec9926854db2153c4b4398eda26d6fdda3a830139aba7ae9a298ff`.
-- **Sumas de verificación:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-SHA256SUMS.txt
+- **x64 MSI installer:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-x64.msi (about 57 MB) - SHA-256 published in the release checksums file.
+- **Checksums:** https://github.com/leosep/DellDjFirmwareInstaller/releases/download/v1.0.0/DellDjFirmwareInstaller-1.0.0-SHA256SUMS.txt
 - **Release:** https://github.com/leosep/DellDjFirmwareInstaller/releases/tag/v1.0.0
 
-## Inicio rápido
+## Quick start
 
 ```powershell
-# 1. Compilar
+# 1. Build
 dotnet build DellDjFirmwareInstaller.sln -c Release
 
-# 2. Publicar en dist\ y ejecutar la autoprueba
-powershell -ExecutionPolicy Bypass -File scripts\publicar.ps1
+# 2. Publish to dist\ and run the self-test
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
 
-# 3. Abrir la interfaz
+# 3. Open the UI
 dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe
-#    o simplemente: Iniciar-Instalador.cmd
+#    or simply: Start-Installer.cmd
 ```
 
-## Instalador para Windows (MSI) e icono
+## Windows installer (MSI) and icon
 
-- **Icono de la app:** `assets\app-256.png` (vista previa) y `assets\app.ico` (multicolor, 16–256 px, PNG dentro de ICO). El mismo icono se usa en la ventana WPF, en el `.exe` y en los accesos directos/Agregar o quitar programas del MSI. Se regenera con `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1`.
-- **Instalador MSI x64:** `dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi` (WiX Toolset 6, ~57 MB, app autocontenida en un solo `.exe`). Instala en `C:\Program Files\DellDjFirmwareInstaller\` la app junto con `firmware\official\`, `driver\ctpdusb2-x86\`, `docs\` y `README.md`, y crea accesos directos en Escritorio y en el menú Inicio ("Dell DJ Gen 2 Firmware Installer" → app, Documentación). Es un paquete por máquina (UAC) con `MajorUpgrade` y desinstalación desde Agregar o quitar programas.
+- **App icon:** `assets\app-256.png` (preview) and `assets\app.ico` (multi-size, 16-256 px, PNG inside ICO). The same icon is used in the WPF window, in the `.exe`, and in the MSI shortcuts / Apps & features entry. Regenerate it with `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1`.
+- **x64 MSI installer:** `dist\installer\DellDjFirmwareInstaller-1.0.0-x64.msi` (WiX Toolset 6, about 57 MB, self-contained app in a single `.exe`). It installs into `C:\Program Files\DellDjFirmwareInstaller\` the app together with `firmware\official\`, `driver\ctpdusb2-x86\`, `docs\`, and `README.md`, and creates shortcuts on the Desktop and in the Start menu ("Dell DJ Gen 2 Firmware Installer" -> app, Documentation). It is a per-machine package (UAC) with `MajorUpgrade` and uninstall through Apps & features.
 
 ```powershell
-# Requiere: dotnet tool install --global wix  (WiX 6)
-powershell -ExecutionPolicy Bypass -File scripts\publicar.ps1   # publica en dist\ y ejecuta autoprueba
-powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1 # publica autocontenido + genera el MSI
+# Requires: dotnet tool install --global wix  (WiX 6)
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1    # publishes to dist\ and runs the self-test
+powershell -ExecutionPolicy Bypass -File scripts\build-msi.ps1  # publishes self-contained + builds the MSI
 ```
 
-El MSI no instala el driver de recuperación automáticamente: `ctpdusb2.sys` es x86 y solo debe instalarse desde la app dentro de un Windows de 32 bits (ver `docs\DRIVER_Y_EJECUCION.md`).
+The MSI does not install the recovery driver automatically: `ctpdusb2.sys` is x86 and should only be installed from the app inside 32-bit Windows (see `docs\DRIVER_AND_EXECUTION.md`).
 
-Autoprueba / utilidades sin interfaz:
+Self-test / headless utilities:
 
 ```powershell
 $exe = "dist\DellDjFirmwareInstaller\DellDjFirmwareInstaller.exe"
 & $exe --selftest --report selftest-report.txt
-& $exe --inspect "firmware\official\Dell_DJ_Gen2_v2.20.07.ciff" --out inspeccion.txt
-& $exe --detect --out dispositivos.txt
+& $exe --inspect "firmware\official\Dell_DJ_Gen2_v2.20.07.ciff" --out inspection.txt
+& $exe --detect --out devices.txt
 & $exe --extract "firmware\official\PDJ_A02.exe" "firmware\extracted"
 ```
 
-La autoprueba actual termina con `RESULTADO AUTOPRUEBA: OK (sin fallos de firmware/extraccion)` y deja el informe en `selftest-report.txt`.
+The current self-test ends with `SELF-TEST RESULT: OK (no firmware/extraction failures)` and leaves the report in `selftest-report.txt`.
 
-## Qué hace la aplicación
+## What the application does
 
-1. **Dispositivo:** enumera por registro + `cfgmgr32` los USB de `VID_041E` presentes, marca el modo recuperación (`4126`, `4111`, `4127`) y muestra estado/problema del driver (Código 28 = sin controlador). No abre el dispositivo para detectarlo.
-2. **Firmware:** carga el CIFF incluido o extrae los blobs de `PDJ_A02.exe` (XOR + zlib) y valida la estructura CIFF: cabecera, tamaños, chunks `CINF`/`DATA`/`PACK`, recursos y SHA-256.
-3. **Entorno:** SO/arquitectura, elevación, Secure Boot, presencia del driver x86 y bloqueos conocidos.
-4. **Controlador y actualizador oficial:** botón para reiniciar elevado, instalar `ctpdusb2.inf` con `pnputil` (solo Windows de 32 bits) y abrir `PDJ_A02.exe` con UAC.
-5. **Sonda de protocolo (solo lectura):** abre la interfaz de recuperación, envía `UWIN` y lee los IOCTL de tamaño/modo. Falla de forma limpia si no hay driver enlazado. No escribe firmware.
-6. **No hace flasheo automático:** no hay secuencia verificada; se explica en la propia interfaz.
+1. **Device:** enumerates present `VID_041E` USB devices through the registry + `cfgmgr32`, flags recovery mode (`4126`, `4111`, `4127`), and shows driver status/problem (Code 28 = no driver). It does not open the device to detect it.
+2. **Firmware:** loads the bundled CIFF or extracts the blobs from `PDJ_A02.exe` (XOR + zlib) and validates the CIFF structure: header, sizes, `CINF`/`DATA`/`PACK` chunks, resources, and SHA-256.
+3. **Environment:** OS/architecture, elevation, Secure Boot, presence of the x86 driver, and known blockers.
+4. **Driver and official updater:** buttons to restart elevated, install `ctpdusb2.inf` with `pnputil` (32-bit Windows only), and open `PDJ_A02.exe` with UAC.
+5. **Protocol probe (read-only):** opens the recovery interface, sends `UWIN`, and reads the size/mode IOCTLs. It fails cleanly when no driver is bound. It does not write firmware.
+6. **No automatic flashing:** there is no verified sequence; this is explained in the UI itself.
 
-## Estructura del proyecto
+## Project structure
 
 ```text
 C:\Dev\Dell DJ 20gb Gen 2\
 ├─ DellDjFirmwareInstaller.sln
-├─ Iniciar-Instalador.cmd
+├─ Start-Installer.cmd
 ├─ README.md
-├─ src\DellDjFirmwareInstaller\        App WPF .NET 9 (net9.0-windows)
+├─ src\DellDjFirmwareInstaller\        .NET 9 WPF app (net9.0-windows)
 │  ├─ Models\                          DeviceInfo, FirmwareModels
 │  └─ Services\                        DeviceDetector, UpdaterBlobExtractor, CiffParser,
 │                                      FirmwareLoader, RecoveryTransport, EnvironmentChecks,
 │                                      DriverInstaller, CliRunner, ReportFormatter
 ├─ firmware\official\
-│  ├─ R107735.EXE                      Paquete oficial Dell v2.20.07 A02 (PlaysForSure)
-│  ├─ PDJ_A02.exe                      Actualizador oficial extraido (contiene los blobs)
-│  └─ Dell_DJ_Gen2_v2.20.07.ciff       CIFF extraido y validado (2.118.720 B)
-├─ driver\ctpdusb2-x86\                INF/SYS/CAT/UNS oficiales de recuperacion (x86)
-├─ tools\extract_firmware.py           Extractor independiente (solo stdlib)
-├─ scripts\publicar.ps1                Publicacion + autoprueba
-├─ assets\                             app.ico, app-256.png (icono)
-├─ installer\                          Product.wxs (WiX 6, MSI x64)
-├─ scripts\                            publicar.ps1, build-msi.ps1
-├─ dist\                               (generado, no versionado: publish, MSI)
+│  ├─ R107735.EXE                      Official Dell package v2.20.07 A02 (PlaysForSure)
+│  ├─ PDJ_A02.exe                      Extracted official updater (contains the blobs)
+│  └─ Dell_DJ_Gen2_v2.20.07.ciff       Extracted and validated CIFF (2,118,720 B)
+├─ driver\ctpdusb2-x86\                Official recovery INF/SYS/CAT/UNS (x86)
+├─ tools\extract_firmware.py           Standalone extractor (stdlib only)
+├─ tools\make-icon.ps1                 Regenerates the app icon
+├─ scripts\publish.ps1                 Publish + self-test
+├─ scripts\build-msi.ps1               Self-contained publish + MSI build
+├─ assets\                             app.ico, app-256.png (icon)
+├─ installer\                          Product.wxs (WiX 6, x64 MSI)
+├─ dist\                               (generated, not versioned: publish, MSI)
 ├─ docs\
-│  ├─ ESTADO.md                        Estado, hallazgos y bloqueos
-│  ├─ PROTOCOLO_RECUPERACION.md        IOCTL, transporte y framing
-│  ├─ FIRMWARE.md                      Algoritmo de extraccion y estructura CIFF
-│  ├─ DRIVER_Y_EJECUCION.md            x86 vs x64, VM de 32 bits, plan recomendado
-│  ├─ PRUEBAS.md                       Autopruebas y resultados
-│  └─ ROLLBACK.md                      Precauciones y recuperacion
-└─ driver-src\                         (material de trabajo previo, no se modifica)
+│  ├─ STATUS.md                        Status, findings, and blockers
+│  ├─ RECOVERY_PROTOCOL.md             IOCTL, transport, and framing
+│  ├─ FIRMWARE.md                      Extraction algorithm and CIFF structure
+│  ├─ DRIVER_AND_EXECUTION.md          x86 vs x64, 32-bit VM, recommended plan
+│  ├─ TESTS.md                         Self-tests and results
+│  └─ ROLLBACK.md                      Precautions and recovery
+└─ driver-src\                         (previous working material, not modified)
 ```
 
-## Resumen de hallazgos
+## Findings summary
 
-- **Dispositivo actual:** `Dell DJ`, `USB\VID_041E&PID_4126\0101255148039095`, `REV_0100`, **Código 28** (sin driver). Sigue en modo recuperación.
-- **Firmware primario:** `R107735.EXE` v2.20.07 A02, "Firmware:Dell PlaysForSure" para Gen 2. Al terminar, el reproductor pasa a modo normal/MTP (`PID_4130`, `ctmtp.inf`) y **borra el contenido**. Referencias analizadas (no incluidas en el repo): `R95822.EXE` v2.10.03 A00 (PlaysForSure) y `R107733.EXE` v2.20.07 A02 (Pocket DJ).
-- **Actualizador oficial:** `PDJ_A02.exe` (32 bits, MFC, 2005). Contiene 5 blobs ofuscados; el primero es el CIFF del firmware.
-- **Driver de recuperación:** `ctpdusb2.sys` (x86, 16.752 B, v1.02.03.00, 2004-09-29, servicio `Jukebox`), cubre `PID_4111/4126/4127`. El driver x64 `ctpdusbx.sys` es de modo normal y su INF **no** cubre `PID_4126`.
-- **Entorno actual:** Windows 10 Pro x64 (build 26300), Secure Boot **desactivado**, proceso sin elevar, .NET SDK 9.0.302.
-- **Bloqueo principal:** no existe driver x64 firmado que exponga la interfaz de recuperación. Opciones y plan en `docs\DRIVER_Y_EJECUCION.md`.
+- **Current device:** `Dell DJ`, `USB\VID_041E&PID_4126\0101255148039095`, `REV_0100`, **Code 28** (no driver). It is still in recovery mode.
+- **Primary firmware:** `R107735.EXE` v2.20.07 A02, "Firmware:Dell PlaysForSure" for Gen 2. When finished, the player switches to normal/MTP mode (`PID_4130`, `ctmtp.inf`) and **erases its content**. References analyzed (not included in the repo): `R95822.EXE` v2.10.03 A00 (PlaysForSure) and `R107733.EXE` v2.20.07 A02 (Pocket DJ).
+- **Official updater:** `PDJ_A02.exe` (32-bit, MFC, 2005). It contains 5 obfuscated blobs; the first one is the firmware CIFF.
+- **Recovery driver:** `ctpdusb2.sys` (x86, 16,752 B, v1.02.03.00, 2004-09-29, service `Jukebox`), covers `PID_4111/4126/4127`. The x64 driver `ctpdusbx.sys` is for normal mode and its INF does **not** cover `PID_4126`.
+- **Current environment:** Windows 10 Pro x64 (build 26300), Secure Boot **disabled**, non-elevated process, .NET SDK 9.0.302.
+- **Main blocker:** there is no signed x64 driver that exposes the recovery interface. Options and plan in `docs\DRIVER_AND_EXECUTION.md`.
 
-## Aviso
+## Warning
 
-No desconecte el reproductor durante una escritura de firmware. No ejecute el actualizador en Windows x64 esperando que funcione: el driver x86 no cargará y el dispositivo seguirá en Código 28. Lea `docs\ROLLBACK.md` antes de cualquier intento real.
+Do not disconnect the player during a firmware write. Do not run the updater on Windows x64 expecting it to work: the x86 driver will not load and the device will stay in Code 28. Read `docs\ROLLBACK.md` before any real attempt.

@@ -9,14 +9,14 @@ using DellDjFirmwareInstaller.Models;
 namespace DellDjFirmwareInstaller.Services;
 
 /// <summary>
-/// Extrae los blobs incrustados en el actualizador oficial (PDJ_A02.exe / R107735).
+/// Extracts the blobs embedded in the official updater (PDJ_A02.exe / R107735).
 ///
-/// Cada blob esta en una seccion PE como:
-///   [uint32 LE longitud_comprimida][datos zlib cifrados con XOR]
-/// La clave se deriva de "34d1278343bg3446854e92684127989":
+/// Each blob lives in a PE section as:
+///   [uint32 LE compressed_length][zlib stream obfuscated with XOR]
+/// The key is derived from "34d1278343bg3446854e92684127989":
 ///   key[i] = ((char - 1) &amp; 0xFF) | 0x80
-/// El primer byte descifrado de un flujo zlib es 0x78, por lo que el primer
-/// byte cifrado es 0x78 ^ key[0] (0xCA). Eso permite localizar los blobs.
+/// The first decoded byte of every zlib stream is 0x78, so the first
+/// encoded byte is 0x78 ^ key[0] (0xCA). That lets us locate the blobs.
 /// </summary>
 public static class UpdaterBlobExtractor
 {
@@ -37,7 +37,7 @@ public static class UpdaterBlobExtractor
     public static IReadOnlyList<ExtractedBlob> ExtractFromPe(string exePath, int maxBlobSize = 16 * 1024 * 1024)
     {
         if (!File.Exists(exePath))
-            throw new FileNotFoundException("No se encontro el actualizador oficial.", exePath);
+            throw new FileNotFoundException("The official updater was not found.", exePath);
 
         byte[] file = File.ReadAllBytes(exePath);
         using var stream = new MemoryStream(file, writable: false);
@@ -70,11 +70,11 @@ public static class UpdaterBlobExtractor
                 int fileOffset = i - 4;
                 var blob = CreateBlob(found.Count, fileOffset, imageBase + rva, compressedLength, output);
                 found.Add(blob);
-                i += compressedLength - 1; // saltar el blob ya consumido
+                i += compressedLength - 1; // skip the blob just consumed
             }
         }
 
-        // Deduplicar por (offset, longitud) por si dos secciones se solapan.
+        // Deduplicate by (offset, length) in case two sections overlap.
         return found
             .GroupBy(b => (b.FileOffset, b.CompressedLength))
             .Select(g => g.First())

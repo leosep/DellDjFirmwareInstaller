@@ -1,7 +1,7 @@
 <Window x:Class="DellDjFirmwareInstaller.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Dell DJ Gen 2 - Instalador de firmware"
+        Title="Dell DJ Gen 2 - Firmware Installer"
         Width="1180" Height="840" MinWidth="980" MinHeight="660"
         Background="{StaticResource BgBrush}"
         WindowStartupLocation="CenterScreen"
@@ -14,25 +14,25 @@
             <RowDefinition Height="180" />
         </Grid.RowDefinitions>
 
-        <!-- Cabecera -->
+        <!-- Header -->
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Dell DJ 20 GB Gen 2 - Instalador de firmware oficial"
+                <TextBlock Text="Dell DJ 20 GB Gen 2 - Official Firmware Installer"
                            Foreground="{StaticResource TextBrush}" FontSize="21" FontWeight="Bold" />
-                <TextBlock Text="Firmware PlaysForSure v2.20.07 A02 (R107735) - recuperacion USB VID_041E/PID_4126 - modulo de verificacion y guia"
+                <TextBlock Text="PlaysForSure firmware v2.20.07 A02 (R107735) - USB recovery VID_041E/PID_4126 - verification and guidance module"
                            Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <TextBlock x:Name="ElevationBadge" Text="" Foreground="{StaticResource WarnBrush}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <Button Content="Abrir documentacion" Style="{StaticResource SecondaryButton}" Click="BtnOpenDocs_Click" Margin="0" />
+                <Button Content="Open documentation" Style="{StaticResource SecondaryButton}" Click="BtnOpenDocs_Click" Margin="0" />
             </StackPanel>
         </Grid>
 
-        <!-- Tarjetas -->
+        <!-- Cards -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -44,75 +44,75 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- 1. Dispositivo -->
+                <!-- 1. Device -->
                 <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,12">
                     <StackPanel>
-                        <TextBlock Text="1. Dispositivo" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="1. Device" Style="{StaticResource CardTitle}" />
                         <TextBlock x:Name="DeviceStatusText" Style="{StaticResource Muted}" Margin="0,0,0,8" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Actualizar deteccion" Style="{StaticResource PrimaryButton}" Click="BtnRefresh_Click" />
-                            <Button x:Name="BtnProbe" Content="Probar protocolo (solo lectura)" Style="{StaticResource SecondaryButton}" Click="BtnProbe_Click" />
+                            <Button Content="Refresh detection" Style="{StaticResource PrimaryButton}" Click="BtnRefresh_Click" />
+                            <Button x:Name="BtnProbe" Content="Probe protocol (read-only)" Style="{StaticResource SecondaryButton}" Click="BtnProbe_Click" />
                         </StackPanel>
                         <ListBox x:Name="DeviceList" Style="{StaticResource ListBoxStyle}" Height="92"
                                  SelectionChanged="DeviceList_SelectionChanged" />
                         <TextBlock x:Name="DeviceDetailText" Style="{StaticResource Muted}" Margin="0,8,0,0"
-                                   Text="Seleccione un dispositivo para ver el detalle." />
+                                   Text="Select a device to see its details." />
                     </StackPanel>
                 </Border>
 
                 <!-- 2. Firmware -->
                 <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="2. Firmware oficial" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="2. Official Firmware" Style="{StaticResource CardTitle}" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Cargar firmware incluido" Style="{StaticResource PrimaryButton}" Click="BtnLoadBundled_Click" />
-                            <Button x:Name="BtnBrowseUpdater" Content="Examinar actualizador (.exe)..." Style="{StaticResource SecondaryButton}" Click="BtnBrowseUpdater_Click" />
+                            <Button Content="Load bundled firmware" Style="{StaticResource PrimaryButton}" Click="BtnLoadBundled_Click" />
+                            <Button x:Name="BtnBrowseUpdater" Content="Browse updater (.exe)..." Style="{StaticResource SecondaryButton}" Click="BtnBrowseUpdater_Click" />
                         </StackPanel>
                         <TextBlock x:Name="FirmwareSummaryText" Style="{StaticResource Body}" Margin="0,2,0,8"
-                                   Text="Cargando firmware incluido..." />
+                                   Text="Loading bundled firmware..." />
                         <ListBox x:Name="FirmwareEntryList" Style="{StaticResource ListBoxStyle}" Height="176"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" />
                     </StackPanel>
                 </Border>
 
-                <!-- 3. Entorno -->
+                <!-- 3. Environment -->
                 <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0">
                     <StackPanel>
-                        <TextBlock Text="3. Entorno y controlador" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="3. Environment and Driver" Style="{StaticResource CardTitle}" />
                         <ListBox x:Name="ChecksList" Style="{StaticResource ListBoxStyle}" Height="182"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button x:Name="BtnElevate" Content="Reiniciar como administrador" Style="{StaticResource PrimaryButton}" Click="BtnElevate_Click" />
-                            <Button x:Name="BtnInstallDriver" Content="Instalar driver x86 (solo Windows 32 bits)" Style="{StaticResource SecondaryButton}" Click="BtnInstallDriver_Click" />
+                            <Button x:Name="BtnElevate" Content="Restart as administrator" Style="{StaticResource PrimaryButton}" Click="BtnElevate_Click" />
+                            <Button x:Name="BtnInstallDriver" Content="Install x86 driver (32-bit Windows only)" Style="{StaticResource SecondaryButton}" Click="BtnInstallDriver_Click" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- 4. Instalacion -->
+                <!-- 4. Installation -->
                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="4. Instalacion y verificacion" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="4. Installation and Verification" Style="{StaticResource CardTitle}" />
                         <TextBlock Style="{StaticResource Body}" Margin="0,0,0,8"
-                                   Text="Esta aplicacion valida el firmware, detecta el dispositivo y prepara el controlador. La escritura de firmware NO se dispara automaticamente: la secuencia completa de comandos aun no se ha validado contra el reproductor. El camino seguro es usar el actualizador oficial de Dell con el driver x86 en un Windows de 32 bits (o una VM de 32 bits con passthrough USB)." />
+                                   Text="This application validates the firmware, detects the device and prepares the driver. Firmware writing is NOT triggered automatically: the full command sequence has not yet been validated against the player. The safe path is to use the official Dell updater with the x86 driver on 32-bit Windows (or a 32-bit VM with USB passthrough)." />
                         <WrapPanel>
-                            <Button Content="Verificar preparacion" Style="{StaticResource PrimaryButton}" Click="BtnVerify_Click" />
-                            <Button x:Name="BtnOpenUpdater" Content="Abrir actualizador oficial de Dell" Style="{StaticResource SecondaryButton}" Click="BtnOpenUpdater_Click" />
+                            <Button Content="Verify readiness" Style="{StaticResource PrimaryButton}" Click="BtnVerify_Click" />
+                            <Button x:Name="BtnOpenUpdater" Content="Open official Dell updater" Style="{StaticResource SecondaryButton}" Click="BtnOpenUpdater_Click" />
                         </WrapPanel>
                         <TextBlock x:Name="InstallStatusText" Style="{StaticResource Muted}" Margin="0,4,0,0"
-                                   Text="Consulte docs/ESTADO.md y docs/DRIVER_Y_EJECUCION.md para el plan completo y el rollback." />
+                                   Text="See docs/STATUS.md and docs/DRIVER_AND_EXECUTION.md for the full plan and rollback." />
                     </StackPanel>
                 </Border>
             </Grid>
         </ScrollViewer>
 
-        <!-- Registro -->
+        <!-- Log -->
         <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="Registro" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" Margin="2,0,0,6" />
+                <TextBlock Text="Log" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" Margin="2,0,0,6" />
                 <TextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True"
                          Background="#0D121A" Foreground="#D5E1F0" BorderThickness="0"
                          FontFamily="Consolas" FontSize="11.5" Padding="8"

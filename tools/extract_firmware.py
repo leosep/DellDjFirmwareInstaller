@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Extrae los blobs ofuscados (XOR + zlib) del actualizador oficial Dell DJ Gen 2.
+"""Extracts the obfuscated blobs (XOR + zlib) from the official Dell DJ Gen 2 updater.
 
-Uso:
+Usage:
     python tools/extract_firmware.py firmware/official/PDJ_A02.exe firmware/extracted
 
-Formato del blob (seccion PE, alineado a 4 bytes):
-    uint32 LE  longitud_comprimida
-    N bytes    zlib cifrado byte a byte con la clave derivada de
+Blob format (PE section, 4-byte aligned):
+    uint32 LE  compressed_length
+    N bytes    zlib stream encrypted byte by byte with the key derived from
                "34d1278343bg3446854e92684127989":
                    key[i] = ((char - 1) & 0xFF) | 0x80
-El primer byte descifrado de todo flujo zlib es 0x78, por lo que el primer
-byte cifrado es 0x78 ^ key[0] = 0xCA. Solo se necesitan bibliotecas estandar.
+The first decoded byte of every zlib stream is 0x78, so the first encrypted
+byte is 0x78 ^ key[0] = 0xCA. Only the standard library is needed.
 """
 from __future__ import annotations
 
@@ -31,10 +31,10 @@ def xor_decode(data: bytes) -> bytes:
 
 def parse_sections(data: bytes):
     if data[:2] != b"MZ":
-        raise ValueError("No es un archivo PE (falta MZ).")
+        raise ValueError("Not a PE file (missing MZ).")
     pe = struct.unpack_from("<I", data, 0x3C)[0]
     if data[pe:pe + 4] != b"PE\0\0":
-        raise ValueError("Cabecera PE no encontrada.")
+        raise ValueError("PE header not found.")
     machine, nsec = struct.unpack_from("<HH", data, pe + 4)
     opt_size = struct.unpack_from("<H", data, pe + 20)[0]
     image_base = struct.unpack_from("<I", data, pe + 24 + 28)[0]
@@ -70,7 +70,7 @@ def extract(exe_path: Path, out_dir: Path):
             except zlib.error:
                 i += 1
                 continue
-            rva = vaddr + (i - start) - 4  # VA del campo de longitud, como blob_45b0d0
+            rva = vaddr + (i - start) - 4  # VA of the length field, like blob_45b0d0
             va = image_base + rva
             if plain[:4] == b"CIFF":
                 ext, kind = "ciff", "CIFF"
@@ -92,7 +92,7 @@ def extract(exe_path: Path, out_dir: Path):
         continue
 
     if not found:
-        raise SystemExit("No se encontraron blobs.")
+        raise SystemExit("No blobs found.")
     return found
 
 

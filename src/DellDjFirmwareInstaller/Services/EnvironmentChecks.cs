@@ -35,62 +35,62 @@ public static class EnvironmentChecks
         {
             new()
             {
-                Name = "Sistema operativo",
+                Name = "Operating system",
                 Ok = true,
                 Detail = $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})"
             },
             new()
             {
-                Name = "Proceso",
+                Name = "Process",
                 Ok = true,
                 WarningOnly = is64Proc,
-                Detail = is64Proc ? "64 bits (WOW64 no aplica)" : "32 bits"
+                Detail = is64Proc ? "64-bit (WOW64 not applicable)" : "32-bit"
             },
             new()
             {
-                Name = "Permisos de administrador",
+                Name = "Administrator privileges",
                 Ok = elevated,
                 Detail = elevated
-                    ? "Elevado: puede instalar controladores"
-                    : "Sin elevar: se pedira UAC al instalar el controlador o abrir el actualizador"
+                    ? "Elevated: can install drivers"
+                    : "Not elevated: UAC will be requested when installing the driver or opening the updater"
             },
             new()
             {
-                Name = "Arranque seguro (Secure Boot)",
+                Name = "Secure Boot",
                 Ok = true,
                 Detail = secureDetail
             },
             new()
             {
-                Name = "Controlador de recuperacion x86 incluido",
+                Name = "Bundled x86 recovery driver",
                 Ok = driverPresent,
                 Detail = driverPresent
                     ? WorkspacePaths.DefaultLegacyInf
-                    : "No se encuentra driver\\ctpdusb2-x86\\ctpdusb2.sys/.inf"
+                    : "driver\\ctpdusb2-x86\\ctpdusb2.sys/.inf not found"
             },
             new()
             {
-                Name = "Compatibilidad del controlador con este Windows",
+                Name = "Driver compatibility with this Windows",
                 Ok = !is64Os && driverPresent,
                 Detail = is64Os
-                    ? "Windows x64 NO puede cargar ctpdusb2.sys (binario x86). Use una VM Windows de 32 bits con el actualizador oficial o un driver x64 firmado."
+                    ? "Windows x64 CANNOT load ctpdusb2.sys (x86 binary). Use a 32-bit Windows VM with the official updater or a signed x64 driver."
                     : driverPresent
-                        ? "Windows de 32 bits: el driver de recuperacion oficial es compatible."
-                        : "Faltan los archivos del driver de recuperacion."
+                        ? "32-bit Windows: the official recovery driver is compatible."
+                        : "Recovery driver files are missing."
             },
             new()
             {
-                Name = "Firmware oficial validado",
+                Name = "Official firmware validated",
                 Ok = firmwareValid,
                 Detail = firmwareValid
-                    ? "Contenedor CIFF cargado y verificado estructuralmente."
-                    : "Cargue el firmware oficial (ciff incluido o actualizador PDJ_A02.exe)."
+                    ? "CIFF container loaded and structurally verified."
+                    : "Load the official firmware (bundled ciff or PDJ_A02.exe updater)."
             },
             new()
             {
-                Name = "Secuencia de flasheo verificada en hardware",
+                Name = "Flash sequence verified on hardware",
                 Ok = false,
-                Detail = "PENDIENTE: el reproductor aun no se ha flasheado y la secuencia completa de comandos no se ha validado contra el dispositivo. El actualizador oficial sigue siendo la referencia."
+                Detail = "PENDING: the player has not been flashed yet and the full command sequence has not been validated against the device. The official updater remains the reference."
             }
         };
 
@@ -103,7 +103,7 @@ public static class EnvironmentChecks
             SecureBootEnabled = secureBoot,
             SecureBootDetail = secureDetail,
             DriverFilePresent = driverPresent,
-            DriverFileDetail = driverPresent ? WorkspacePaths.DefaultLegacySys : "(ausente)",
+            DriverFileDetail = driverPresent ? WorkspacePaths.DefaultLegacySys : "(absent)",
             Checks = checks
         };
     }
@@ -128,13 +128,13 @@ public static class EnvironmentChecks
         {
             using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
             if (key?.GetValue("UEFISecureBootEnabled") is int value)
-                return (value != 0, value != 0 ? "Activado" : "Desactivado");
+                return (value != 0, value != 0 ? "Enabled" : "Disabled");
         }
         catch
         {
-            // sin permisos o sin clave: se informa como desconocido
+            // no permission or no key: report as unknown
         }
 
-        return (null, "Desconocido (no se pudo leer el estado de Secure Boot)");
+        return (null, "Unknown (could not read Secure Boot state)");
     }
 }
